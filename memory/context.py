@@ -76,12 +76,24 @@ class Conversation:
         self.llm = llm            # function(prompt: str, json_mode: bool) -> str
         self.turns: list[list[dict]] = []
         self.summary = ""
+        self._frozen_system = None
         self.memory_block = ""
         self.last_prompt_tokens = 0
         self.token_ratio = 1.0    # estimate -> real tokens, learned from usage
 
     # ---- building the prompt --------------------------------------------
     def system_text(self) -> str:
+        """The instructions at the top. Fixed for the whole turn: Claude ties its thinking to
+        them, so a change mid-reply (a new skill, a memory, a setting) would make Claude reject
+        its own earlier thinking. Changes show up from the next message."""
+        if self._frozen_system is None:
+            self._frozen_system = self._build_system()
+        text = self._frozen_system
+        if self.summary:
+            text += f"\n\n## Earlier in this conversation (summary)\n{self.summary}"
+        return text
+
+    def _build_system(self) -> str:
         today = datetime.date.today().strftime("%A %d %B %Y")
         from tools import terminal
         text = f"{self.store.profile()}\n\n{RULES.format(today=today)}\n\n{terminal.describe()}"
@@ -89,8 +101,6 @@ class Conversation:
         if index:
             writing = WRITING_HINT if "- writing-skills:" in index else ""
             text += "\n\n" + SKILLS_RULES.format(index=index, writing=writing)
-        if self.summary:
-            text += f"\n\n## Earlier in this conversation (summary)\n{self.summary}"
         return text
 
     def messages(self, keep_private: bool = False) -> list[dict]:
@@ -110,6 +120,7 @@ class Conversation:
     # ---- turn lifecycle ---------------------------------------------------
     def start_turn(self, text: str, images=()) -> None:
         """Begin a turn with the user's message. `images` are media paths they attached."""
+        self._frozen_system = None   # pick up new skills, memories and settings
         self._trim_old_tool_results()
         self._trim_old_images()
         prev = text_of(self.turns[-1][0]["content"]) if self.turns else ""

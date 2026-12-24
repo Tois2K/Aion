@@ -24,6 +24,7 @@ import config
 import settings
 
 ANTHROPIC_VERSION = "2023-06-01"
+BINDING_BETA = "thinking-binding-controls-2026-08-01"
 
 
 # ---- which brain is active (saved via settings.py) ----------------------------
@@ -201,6 +202,14 @@ def to_claude(api_messages: list[dict]) -> tuple[str, list[dict]]:
     """
     system = api_messages[0]["content"] if api_messages and api_messages[0]["role"] == "system" else ""
     out: list[dict] = []
+    body = api_messages[1 if system else 0:]
+    # Thinking is only sent back for the reply in progress (it's required during tool use).
+    # Thinking from earlier messages isn't needed, and it would be rejected if the
+    # instructions changed since (new skills, memories, settings).
+    current = 0
+    for i, m in enumerate(body):
+        if m["role"] == "user" and (i == 0 or body[i - 1]["role"] != "tool"):
+            current = i
 
     def push(role, blocks):
         blocks = [b for b in blocks if not (b.get("type") == "text" and not b.get("text", "").strip())]
@@ -211,10 +220,13 @@ def to_claude(api_messages: list[dict]) -> tuple[str, list[dict]]:
         else:
             out.append({"role": role, "content": list(blocks)})
 
-    for m in api_messages[1 if system else 0:]:
+    for i, m in enumerate(body):
         if m["role"] == "assistant":
             if m.get("_blocks"):
-                push("assistant", [dict(b) for b in m["_blocks"]])
+                blocks = [dict(b) for b in m["_blocks"]]
+                if i < current:
+                    blocks = [b for b in blocks if b.get("type") not in ("thinking", "redacted_thinking")]
+                push("assistant", blocks)
             else:
                 push("assistant", [{"type": "text", "text": m.get("content") or ""}] + [
                     {"type": "tool_use", "id": tc["id"], "name": tc["function"]["name"],
@@ -284,11 +296,23 @@ class ClaudeBrain:
         system, messages = to_claude(conv.messages(keep_private=True))
         body = self._body(system, messages, claude_tools(tool_schemas), stream=True)
         url = f"{config.CLAUDE_URL.rstrip('/')}/v1/messages"
+        headers = self._headers()
         with httpx.Client(timeout=httpx.Timeout(600, connect=20)) as client:
-            with client.stream("POST", url, headers=self._headers(), json=body) as r:
-                if r.status_code != 200:
-                    r.read()
-                    raise self._error(r.status_code, r.text)
+            for attempt in range(2):
+                r = client.send(client.build_request("POST", url, headers=headers, json=body), stream=True)
+                if r.status_code == 200:
+                    break
+                r.read()
+                r.close()
+                if attempt == 0 and r.status_code == 400 and "signature" in r.text and "thinking" in r.text:
+                    # Claude refused earlier thinking (its instructions changed somewhere). Ask it
+                    # to drop such blocks instead of failing, as the error message suggests.
+                    headers = {**headers, "anthropic-beta": BINDING_BETA}
+                    body = {**body, "thinking": {**body["thinking"],
+                                                 "block_binding": {"prefix_mismatch_behavior": "drop_block"}}}
+                    continue
+                raise self._error(r.status_code, r.text)
+            try:
                 blocks: dict[int, dict] = {}
                 partial: dict[int, str] = {}
                 for line in r.iter_lines():
@@ -333,6 +357,8 @@ class ClaudeBrain:
                 yield {"type": "blocks", "blocks": ordered}
                 if calls:
                     yield {"type": "tool_calls", "calls": calls}
+            finally:
+                r.close()
 
     def complete(self, prompt: str, json_mode: bool = False) -> str:
         body = self._body("You are the assistant's summarizer. Follow the instructions exactly.",
