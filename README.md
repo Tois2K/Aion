@@ -67,6 +67,16 @@ The page reloads with the change. Every change is saved as a version, so you can
 
 **If a change ever breaks the page,** open **http://localhost:7860/safe**. It always shows the original interface, where you can open Settings and undo.
 
+### The library (works without internet)
+
+Under **Library** there's a collection of practical articles: first aid (CPR, choking, bleeding, burns, cold and heat injuries, broken bones), health (stroke, heart attack, allergic shock, poisoning, dehydration, a home first-aid kit), drinking water, emergency food, crisis recipes, cooking without power, power outages, staying warm, Swedish warning signals, and outdoor survival. They follow Swedish advice from 1177, the Poisons Information Centre, MCF/Krisinformation and the Swedish Food Agency.
+
+- The assistant searches the library when you ask about these things. When it uses an article, the answer shows a green **library link**. Tap it to read the article it came from.
+- It's most useful with a local model when the internet is down: the library, the interface and a local model all work offline. (Claude needs internet.)
+- **Add to it by asking:** "Add an article about preserving berries without a freezer", or "Add our family's emergency phone numbers." Or press **New article** and write it yourself. Every article can be edited; built-in ones can be reset to the original.
+
+In a real emergency, **call 112 first**. The library is a help, not a replacement for a first-aid course.
+
 ### Let it use the computer
 
 Under **Settings > Computer** you choose how much the assistant may do on this computer through the terminal:
@@ -100,7 +110,7 @@ Only approve tools whose description makes sense to you. If you're unsure, ask t
 
 ## Your data
 
-Everything personal lives in the **`data`** folder: chats, memories, skills, tools, scripts, settings (including the API key) and design changes. Nothing is sent anywhere except the messages you send to Claude (to Anthropic) and the web searches and pages the assistant visits.
+Everything personal lives in the **`data`** folder: chats, memories, skills, tools, scripts, your library articles, settings (including the API key) and design changes. Nothing is sent anywhere except the messages you send to Claude (to Anthropic) and the web searches and pages the assistant visits.
 
 To back up the assistant, copy the `data` folder. To start completely fresh, delete it.
 

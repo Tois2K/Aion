@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="/vendor/marked.min.js"></script>
+<script src="/vendor/purify.min.js"></script>
 <style>
 :root {
   --night: #0F1A2E;      /* polar night: page */
@@ -536,6 +536,61 @@ details.more[open] summary { margin-bottom: 10px; }
 .model.danger input { accent-color: var(--ember); }
 .model .rec { color: var(--green); font-weight: 600; font-size: 12.5px; margin-left: 6px; }
 
+/* ---- the library ------------------------------------------------------------------------ */
+body.library-open #libraryDrawer { translate: 0 0; }
+body.library-open .scrim { opacity: 1; pointer-events: auto; }
+.lib-tools { display: flex; gap: 8px; padding: 0 22px 14px; flex-wrap: wrap; align-items: center; }
+.lib-tools .search { flex: 1 1 220px; position: relative; }
+.lib-tools .search input {
+  width: 100%; background: var(--night); border: 1px solid var(--line); border-radius: 999px; color: var(--snow);
+  padding: 9px 14px 9px 38px; font: 15px/1.4 var(--sans); outline: none;
+}
+.lib-tools .search input:focus { border-color: color-mix(in srgb, var(--green) 60%, var(--line)); }
+.lib-tools .search svg { position: absolute; left: 13px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--mist); }
+.lib-cat { font: 600 12.5px/1 var(--sans); color: var(--mist); padding: 14px 12px 6px; }
+.lib-cat:first-of-type { padding-top: 6px; }
+.skill-item .hit { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--mist); font-size: 13px; line-height: 1.45; margin-top: 3px; }
+.reader { display: flex; flex-direction: column; gap: 6px; }
+.reader h3 { font: 400 28px/1.2 var(--serif); margin: 4px 0 0; }
+.reader .meta { color: var(--mist); font-size: 13.5px; margin: 0 0 6px; }
+.reader .lib-body { font: 300 17.5px/1.65 var(--serif); max-width: 68ch; }
+.reader .lib-body h1 { display: none; }
+.reader .lib-body h2 { font: 600 16px/1.35 var(--sans); margin: 22px 0 6px; }
+.reader .lib-body ul, .reader .lib-body ol { padding-left: 22px; }
+.reader .lib-body li { margin: 3px 0; }
+.reader .lib-body table { border-collapse: collapse; font: 14px/1.45 var(--sans); margin: 10px 0; }
+.reader .lib-body th, .reader .lib-body td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+.reader .sources { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 12px; font-size: 13.5px; color: var(--mist); }
+.reader .sources ul { margin: 6px 0 0; padding-left: 18px; }
+.reader .sources a { color: var(--teal); overflow-wrap: anywhere; }
+.reader .actions { margin-top: 14px; }
+.reader.flash .lib-body { animation: libflash 1.2s ease-out; }
+@keyframes libflash { from { background: color-mix(in srgb, var(--green) 14%, transparent); } to { background: transparent; } }
+#libEdit label { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--mist); }
+#libEdit input, #libEdit textarea {
+  background: var(--night); border: 1px solid var(--line); border-radius: 10px; color: var(--snow);
+  padding: 9px 12px; font: 15px/1.5 var(--sans); outline: none;
+}
+#libEdit textarea { min-height: 320px; font: 14px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; }
+#libEdit { display: flex; flex-direction: column; gap: 12px; }
+#libEdit .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 600px) { #libEdit .row2 { grid-template-columns: 1fr; } }
+
+/* citations in answers: tap to open the article */
+a.libref {
+  display: inline-flex; align-items: baseline; gap: 4px; text-decoration: none; white-space: nowrap;
+  font: 500 0.8em/1.2 var(--sans); color: var(--green); vertical-align: 0.08em;
+  border: 1px solid color-mix(in srgb, var(--green) 40%, transparent); border-radius: 999px; padding: 2px 8px 2px 6px;
+  background: color-mix(in srgb, var(--green) 7%, transparent); max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+a.libref:hover { background: color-mix(in srgb, var(--green) 15%, transparent); }
+a.libref:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+a.libref::before { content: ""; width: 0.95em; height: 0.95em; align-self: center; flex: none; background: currentColor;
+  -webkit-mask: var(--book) center / contain no-repeat; mask: var(--book) center / contain no-repeat; }
+:root { --book: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2Zm0 0A2 2 0 0 0 6 21h13'/%3E%3C/svg%3E"); }
+.lib-sources { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font: 13px/1.4 var(--sans); color: var(--mist); }
+.lib-sources a.libref { font-size: 13px; }
+
 /* ---- customizations (the assistant adds design changes here) ---- */
 
 </style>
@@ -573,6 +628,10 @@ details.more[open] summary { margin-bottom: 10px; }
     <button class="ghost" id="designBtn" aria-label="Customize the look" title="Change how this looks, by chatting">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18.4 3.6a2 2 0 0 1 2.8 2.8L12 15.6 8.4 12Z"/><path d="M8.4 12c-2.3 0-4 1.7-4 4 0 1.7-.6 2.9-1.9 3.9 3.8.6 7.6-.3 8.9-1.6 1.2-1.3 1.2-3.5 0-4.7Z"/></svg>
       <span>Customize</span>
+    </button>
+    <button class="ghost" id="libBtn" aria-label="Library" title="Library">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2Zm0 0A2 2 0 0 0 6 21h13"/><path d="M9 7h6"/></svg>
+      <span>Library</span>
     </button>
     <button class="ghost" id="toolsBtn" aria-label="Tools" title="Tools">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4.5 4.5 0 0 0 5.6 5.6l-8.6 8.6a2.1 2.1 0 0 1-3-3l8.6-8.6"/><path d="M14.5 6.5 17 4l3 3-2.5 2.5"/></svg>
@@ -728,6 +787,56 @@ details.more[open] summary { margin-bottom: 10px; }
   <div class="foot" id="memFoot"></div>
 </aside>
 
+<aside class="drawer wide" id="libraryDrawer" aria-label="Library" aria-hidden="true">
+  <header>
+    <h2>Library</h2>
+    <nav><button class="ghost" id="closeLibrary" aria-label="Close library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></nav>
+  </header>
+  <p class="sub">Practical information that works without internet. The assistant uses it in its answers and links to the articles it used.</p>
+  <div class="lib-tools">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="libSearch" type="search" placeholder="Search the library" aria-label="Search the library" autocomplete="off">
+    </div>
+    <button class="ghost" id="libAsk">Ask the assistant to add something</button>
+  </div>
+  <div class="skills" id="libGrid">
+    <div class="skill-list" id="libList">
+      <button class="new-skill" id="libNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New article</button>
+      <div id="libItems"></div>
+    </div>
+    <div class="editor">
+      <div class="editor-empty" id="libEmpty">
+        <h3>Pick an article to read it</h3>
+        <p>Or search for what you need. When the assistant uses the library, its answers link to the articles here.</p>
+      </div>
+      <article class="reader" id="libReader" hidden>
+        <button type="button" class="ghost back" id="libBack">‹ All articles</button>
+        <h3 id="libTitle"></h3>
+        <p class="meta" id="libMeta"></p>
+        <div class="lib-body" id="libBody"></div>
+        <div class="sources" id="libSources" hidden></div>
+        <div class="actions">
+          <button class="ghost" id="libEditBtn">Edit</button>
+          <button class="ghost danger" id="libDel">Delete</button>
+        </div>
+      </article>
+      <form id="libEdit" hidden>
+        <button type="button" class="ghost back" id="libEditBack">‹ Back</button>
+        <label>Title<input id="leTitle" required autocomplete="off"></label>
+        <div class="row2">
+          <label>Category<input id="leCat" list="libCats" required autocomplete="off"></label>
+          <label>Extra search words<input id="leTags" placeholder="e.g. bread, bröd, baking" autocomplete="off"></label>
+        </div>
+        <datalist id="libCats"></datalist>
+        <label>Text (Markdown: ## for headings, - for lists)<textarea id="leBody" required spellcheck="true"></textarea></label>
+        <label>Sources (web addresses, one per line)<textarea id="leSrc" style="min-height:70px"></textarea></label>
+        <div class="actions"><button class="primary" type="submit">Save</button><button class="ghost" type="button" id="leCancel">Cancel</button></div>
+      </form>
+    </div>
+  </div>
+</aside>
+
 <aside class="drawer wide" id="skillsDrawer" aria-label="Skills" aria-hidden="true">
   <header>
     <h2>Skills</h2>
@@ -833,6 +942,10 @@ function stepLabel(name, a) {
     case "load_skill": return `Reading the ${a.name || ""} skill`;
     case "save_skill": return `Saving the ${slugify(a.name || "new")} skill`;
     case "create_tool": return `Writing a new tool: ${a.name || ""}`;
+    case "library_search": return `Searching the library for ${q(a.query)}`;
+    case "library_read": return `Reading ${String(a.name || "").replace(/^#lib\//, "").replace(/-/g, " ")} in the library`;
+    case "library_list": return "Looking through the library";
+    case "library_save": return `Adding ${q(a.title)} to the library`;
     case "run_command": return `Running ${q(a.command)}`;
     case "start_program": return `Starting ${q(a.command)}`;
     case "write_file": return `Writing ${String(a.path || "a file").split(/[\\/]/).pop()}`;
@@ -1056,6 +1169,7 @@ function addBotStatic(e) {
     }
   }
   f.closeText();
+  libSources(f.box);
   if (e.error) f.error(e.error);
 }
 const IDEAS = ["What's in the news today?", "What do you remember about me?", "Help me plan dinner for tonight"];
@@ -1133,6 +1247,7 @@ async function sendMessage(text) {
           if (["remember", "update_memory", "forget"].includes(ev.name)) refreshMemories();
           if (ev.name === "save_skill" && ev.ok) { loadSkills(); toast("A new skill was saved. Find it under Skills."); }
           if ((ev.name === "ui_edit" || ev.name === "ui_undo") && ev.ok) uiChanged = true;
+          if (ev.name === "library_save" && ev.ok) { libCache = null; toast("Saved in the library."); }
           if (ev.name === "create_tool" && ev.ok) { refreshToolsDot(); toast("A new tool is waiting for your approval under Tools."); }
           if (ev.name === "set_assistant_name" && ev.ok) loadStatus();
         } else if (ev.type === "approval") {
@@ -1150,6 +1265,7 @@ async function sendMessage(text) {
       }
     }
     f.closeText();
+    libSources(f.box);
     if (!f.hasText()) {
       const d = document.createElement("p"); d.className = "hint"; d.style.cssText = "text-align:left;margin:0";
       d.textContent = "No answer came back."; f.box.appendChild(d);
@@ -1346,6 +1462,7 @@ const panels = {
   skills: { drawer: "skillsDrawer", opener: "skillsBtn", closer: "closeSkills", onOpen: () => loadSkills() },
   settings: { drawer: "settingsDrawer", opener: "setBtn", closer: "closeSettings", onOpen: () => loadSettings() },
   tools: { drawer: "toolsDrawer", opener: "toolsBtn", closer: "closeTools", onOpen: () => loadTools() },
+  library: { drawer: "libraryDrawer", opener: "libBtn", closer: "closeLibrary", onOpen: () => loadLibrary() },
 };
 function openPanel(name, open) {
   const p = panels[name];
@@ -1469,7 +1586,11 @@ $("edForm").addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); saveSkill(); }
 });
 
-if (window.marked) marked.use({ renderer: { link(href, title, text) { return `<a href="${href}" target="_blank" rel="noopener">${text}</a>`; } } });
+if (window.marked) marked.use({ renderer: { link(href, title, text) {
+  const lib = /^#lib\/([a-z0-9-]+)/.exec(href || "");
+  if (lib) return `<a href="#lib/${lib[1]}" class="libref" data-lib="${lib[1]}" title="Open in the library">${text}</a>`;
+  return `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+} } });
 /* ---------- saved chats ---------- */
 let currentChat = null;
 const pencil = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
@@ -1737,6 +1858,151 @@ document.querySelectorAll('#termModes input').forEach((r) => r.addEventListener(
   } catch (e) { toast(e.message); loadSettings(); }
 }));
 $("termChip").addEventListener("click", () => openPanel("settings", true));
+
+/* ---------- library ---------- */
+let libCache = null, libCurrent = null;
+function libSources(box) {
+  if (!box) return;
+  box.querySelector(".lib-sources")?.remove();
+  const seen = new Map();
+  box.querySelectorAll("a.libref").forEach((a) => { if (!seen.has(a.dataset.lib)) seen.set(a.dataset.lib, a.textContent); });
+  if (!seen.size) return;
+  const d = document.createElement("div"); d.className = "lib-sources";
+  d.append("From the library:");
+  for (const [slug, title] of seen) {
+    const a = document.createElement("a"); a.className = "libref"; a.href = `#lib/${slug}`; a.dataset.lib = slug;
+    a.title = "Open in the library"; a.textContent = title; d.appendChild(a);
+  }
+  box.appendChild(d);
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a.libref, a[href^='#lib/']");
+  if (!a) return;
+  e.preventDefault();
+  const slug = a.dataset.lib || a.getAttribute("href").slice(5);
+  openArticle(slug);
+});
+async function libData(force) {
+  if (!libCache || force) libCache = await api("/api/library");
+  return libCache;
+}
+function libItem(title, sub, slug, hit) {
+  const b = document.createElement("button");
+  b.className = "skill-item"; b.dataset.slug = slug; b.type = "button";
+  b.innerHTML = `<strong></strong><span class="${hit ? "hit" : "desc"}"></span>`;
+  b.querySelector("strong").textContent = title;
+  b.querySelector(hit ? ".hit" : ".desc").textContent = sub;
+  if (slug === libCurrent?.slug) b.setAttribute("aria-current", "true");
+  b.addEventListener("click", () => openArticle(slug, true));
+  return b;
+}
+async function loadLibrary(force) {
+  const box = $("libItems");
+  try {
+    const { articles, categories } = await libData(force);
+    $("libCats").innerHTML = categories.map((c) => `<option value="${esc(c)}">`).join("");
+    if ($("libSearch").value.trim()) return libSearchNow();
+    box.innerHTML = "";
+    let cat = null;
+    for (const a of articles) {
+      if (a.category !== cat) {
+        cat = a.category;
+        const h = document.createElement("div"); h.className = "lib-cat"; h.textContent = cat; box.appendChild(h);
+      }
+      const by = a.author === "ai" ? "Added by the assistant" : a.author === "user" ? "Added by you" : a.edited ? "Edited" : "";
+      box.appendChild(libItem(a.title, by, a.slug));
+    }
+    if (!articles.length) box.innerHTML = `<p class="empty">The library is empty.</p>`;
+  } catch { box.innerHTML = `<p class="empty">Couldn't load the library. Is the server running?</p>`; }
+}
+async function libSearchNow() {
+  const q = $("libSearch").value.trim(), box = $("libItems");
+  if (!q) return loadLibrary();
+  try {
+    const { hits } = await api(`/api/library/search?q=${encodeURIComponent(q)}`);
+    box.innerHTML = "";
+    if (!hits.length) { box.innerHTML = `<p class="empty">Nothing found. Try other words, or ask the assistant to add it.</p>`; return; }
+    const seen = new Set();
+    for (const h of hits) {
+      if (seen.has(h.slug)) continue; seen.add(h.slug);
+      const snippet = (h.section ? h.section + ": " : "") + h.text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[#*|_>`-]+/g, " ").replace(/\s+/g, " ").trim();
+      box.appendChild(libItem(h.title, snippet, h.slug, true));
+    }
+  } catch (e) { toast(e.message); }
+}
+let libTimer;
+$("libSearch").addEventListener("input", () => { clearTimeout(libTimer); libTimer = setTimeout(libSearchNow, 200); });
+function libShow(which) {
+  $("libEmpty").hidden = which !== "empty"; $("libReader").hidden = which !== "read"; $("libEdit").hidden = which !== "edit";
+  $("libGrid").classList.toggle("editing", which !== "empty");
+}
+async function openArticle(slug, fromList) {
+  const other = openName();
+  if (other && other !== "library") openPanel(other, false);
+  if (openName() !== "library") openPanel("library", true);
+  let a;
+  try { a = await api(`/api/library/${encodeURIComponent(slug)}`); }
+  catch (e) { toast(e.message || "That article doesn't exist any more."); return; }
+  $("libTitle").textContent = a.title;
+  const who = a.author === "ai" ? "added by the assistant" : a.author === "user" ? "added by you" : a.edited ? "built-in, edited by you" : "built-in";
+  $("libMeta").textContent = `${a.category} · ${who}${a.updated ? `, updated ${a.updated}` : ""}`;
+  $("libBody").innerHTML = md(a.body);
+  const src = $("libSources");
+  src.hidden = !a.sources.length;
+  src.innerHTML = a.sources.length ? `Sources<ul>${a.sources.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>`).join("")}</ul>` : "";
+  $("libDel").textContent = a.builtin ? "Reset to original" : "Delete";
+  $("libDel").hidden = a.builtin && !a.edited;
+  libShow("read");
+  document.querySelectorAll("#libItems .skill-item").forEach((b) => markCurrent(b, b.dataset.slug === slug));
+  $("libReader").parentElement.scrollTop = 0;
+  if (!fromList) { $("libReader").classList.remove("flash"); void $("libReader").offsetWidth; $("libReader").classList.add("flash"); }
+  libCurrent = a;
+}
+$("libBack").addEventListener("click", () => { libShow("empty"); libCurrent = null; });
+function libEditor(a) {
+  $("leTitle").value = a?.title || ""; $("leCat").value = a?.category || "";
+  $("leTags").value = (a?.tags || []).join(", "); $("leBody").value = a?.body || "";
+  $("leSrc").value = (a?.sources || []).join("\n");
+  $("libEdit").dataset.slug = a?.slug || "";
+  libShow("edit"); $("leTitle").focus();
+}
+$("libEditBtn").addEventListener("click", () => libEditor(libCurrent));
+$("libNew").addEventListener("click", () => { libCurrent = null; libEditor(null); });
+$("leCancel").addEventListener("click", () => libCurrent ? openArticle(libCurrent.slug, true) : libShow("empty"));
+$("libEditBack").addEventListener("click", () => $("leCancel").click());
+$("libEdit").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const slug = $("libEdit").dataset.slug;
+  const body = { title: $("leTitle").value, category: $("leCat").value, body: $("leBody").value,
+                 tags: $("leTags").value, sources: $("leSrc").value.split(/\s*\n\s*/).filter(Boolean).join(", ") };
+  try {
+    const a = slug ? await api(`/api/library/${encodeURIComponent(slug)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+                   : await post("/api/library", body);
+    toast("Saved in the library."); await loadLibrary(true); openArticle(a.slug, true);
+  } catch (err) { toast(err.message); }
+});
+$("libDel").addEventListener("click", async () => {
+  const a = libCurrent; if (!a) return;
+  const q = a.builtin ? `Undo your edits to “${a.title}” and go back to the original text?` : `Delete “${a.title}” from the library?`;
+  if (!confirm(q)) return;
+  try {
+    const r = await api(`/api/library/${encodeURIComponent(a.slug)}`, { method: "DELETE" });
+    toast(r.result === "reset" ? "Back to the original text." : "Deleted.");
+    await loadLibrary(true);
+    r.result === "reset" ? openArticle(a.slug, true) : libShow("empty");
+  } catch (err) { toast(err.message); }
+});
+const LIB_IDEAS = ["Add an article about preserving berries without a freezer", "Add our family's emergency phone numbers", "What does the library say about stopping a bleeding?"];
+$("libAsk").addEventListener("click", async () => {
+  openPanel("library", false);
+  await newChat();
+  const w = $("welcome"); if (!w) return;
+  w.querySelector("h1").textContent = "What should the library know?";
+  w.querySelector("p").textContent = "Ask for a new article, a change, or something to look up. Everything it adds can be read and edited under Library.";
+  const box = w.querySelector(".ideas"); box.innerHTML = "";
+  for (const idea of LIB_IDEAS) { const b = document.createElement("button"); b.textContent = idea; b.addEventListener("click", () => sendMessage(idea)); box.appendChild(b); }
+  input.placeholder = "What should be added?"; input.focus();
+});
 
 /* ---------- customizing by chat ---------- */
 const DESIGN_IDEAS = ["Make the text a bit bigger", "Use warmer colors", "Move the message box to the top"];

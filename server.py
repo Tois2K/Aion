@@ -27,6 +27,7 @@ import config
 import settings
 import ui_store
 import approvals
+import library
 from tools import custom as tool_store
 from tools import terminal
 import gpu
@@ -148,6 +149,23 @@ NO_CACHE = {"Cache-Control": "no-store"}
 @app.get("/")
 def index():
     return FileResponse(ui_store.current_path(), media_type="text/html", headers=NO_CACHE)
+
+
+VENDOR = {"marked.min.js", "purify.min.js"}
+
+
+@app.get("/vendor/{name}")
+def vendor(name: str):
+    """Scripts the page needs, served locally so everything works without internet."""
+    if name not in VENDOR:
+        raise HTTPException(404)
+    return FileResponse(UI_FILE.parent / "vendor" / name, media_type="text/javascript",
+                        headers={"Cache-Control": "max-age=86400"})
+
+
+@app.get("/icon.svg")
+def icon():
+    return FileResponse(UI_FILE.parent / "icon.svg", media_type="image/svg+xml")
 
 
 @app.get("/safe")
@@ -489,6 +507,64 @@ def tools_disable(name: str):
 def tools_delete(name: str):
     tool_store.delete(name)
     return {"ok": True}
+
+
+# ---- the library -------------------------------------------------------------------
+class ArticleIn(BaseModel):
+    title: str
+    category: str
+    body: str
+    tags: str = ""
+    sources: str = ""
+
+
+@app.get("/api/library")
+def library_list():
+    return {"articles": library.all_articles(), "categories": library.categories()}
+
+
+@app.get("/api/library/search")
+def library_search(q: str = ""):
+    return {"hits": library.search(q, 20)}
+
+
+@app.get("/api/library/{slug}")
+def library_get(slug: str):
+    a = library.get(slug)
+    if not a:
+        raise HTTPException(404, "This article doesn't exist (any more).")
+    return a
+
+
+@app.put("/api/library/{slug}")
+def library_put(slug: str, a: ArticleIn):
+    old = library.get(slug)
+    try:
+        return library.save(slug, a.title, a.category, a.body, tags=a.tags, sources=a.sources,
+                            author=(old or {}).get("author", "user") if old and old["author"] != "built-in" else "user")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/library")
+def library_new(a: ArticleIn):
+    slug = library.slugify(a.title)
+    while library.get(slug):
+        slug = f"{slug}-2"
+    try:
+        return library.save(slug, a.title, a.category, a.body, tags=a.tags, sources=a.sources, author="user")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/library/{slug}")
+def library_delete(slug: str):
+    try:
+        return {"result": library.delete(slug)}
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 # ---- interface versions -------------------------------------------------------------

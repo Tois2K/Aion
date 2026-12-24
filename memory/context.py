@@ -70,6 +70,18 @@ def api_message(m: dict, keep_private: bool = False) -> dict:
     return out
 
 
+def _library_rules() -> str:
+    import library
+    cats, n = library.overview()
+    return f"""## The library
+You have an offline library of {n} articles: {cats}. It works without internet, so it matters most with a local model or when the internet is down.
+- For questions about first aid, health, water, food storage, cooking in a crisis, power outages, survival or anything else the library covers, search it (library_search) before answering, and prefer its information.
+- Whenever you use information from the library, cite the article right where you use it, with its link exactly as given, e.g. "Cool the burn under cool running water for 15 minutes [Burns](#lib/burns)." Every library fact needs a citation, so the user can tap it and check; when several sentences in a row come from the same article, one citation at the end of that passage is enough. Never cite an article you haven't read in this conversation, and never make up article links.
+- If you add things from your own knowledge or the web, keep them clearly apart from the library's information, and don't cite the library for them.
+- In an emergency, start with the most important action (often: call 112), then the steps. The library is first aid, not a doctor.
+- When the user asks to add or change something in the library, write a clear, practical article with library_save; use the web for facts when it's available and include the sources."""
+
+
 class Conversation:
     def __init__(self, store, llm):
         self.store = store        # MemoryStore
@@ -96,7 +108,7 @@ class Conversation:
     def _build_system(self) -> str:
         today = datetime.date.today().strftime("%A %d %B %Y")
         from tools import terminal
-        text = f"{self.store.profile()}\n\n{RULES.format(today=today)}\n\n{terminal.describe()}"
+        text = f"{self.store.profile()}\n\n{RULES.format(today=today)}\n\n{terminal.describe()}\n\n{_library_rules()}"
         index = get_skill_store().index()
         if index:
             writing = WRITING_HINT if "- writing-skills:" in index else ""
