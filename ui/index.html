@@ -493,16 +493,48 @@ details.more[open] summary { margin-bottom: 10px; }
 .builtin-list { margin: 0; padding: 0; list-style: none; columns: 2 260px; column-gap: 24px; }
 .builtin-list li { break-inside: avoid; padding: 6px 0; font-size: 13.5px; color: var(--mist); }
 .builtin-list strong { color: var(--snow); font-weight: 600; display: block; font-size: 14px; }
-.dot { display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11.5px; line-height: 18px; text-align: center;
+.count { display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11.5px; line-height: 18px; text-align: center;
   background: var(--violet); color: #fff; margin-left: -4px; }
-.dot[hidden] { display: none; }
+.count[hidden] { display: none; }
 .welcome.design .orb.hero { filter: hue-rotate(60deg); }
-@media (max-width: 1280px) { .stage > header nav .ghost span:not(.num):not(.dot) { display: none; } }
+@media (max-width: 1280px) { .stage > header nav .ghost span:not(.num):not(.count) { display: none; } }
 @media (max-width: 600px) { #designBtn, #memBtn { display: none; } .stage > header nav { gap: 0; } .who { min-width: 0; } .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- terminal: approval cards and the free-mode chip ------------------------------- */
+.approval {
+  margin: 10px 0 14px; padding: 14px 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 10px;
+  background: color-mix(in srgb, var(--violet) 9%, var(--night-2)); border: 1px solid color-mix(in srgb, var(--violet) 50%, var(--line));
+  font-family: var(--sans);
+}
+.approval.risky { border-color: color-mix(in srgb, var(--ember) 60%, var(--line)); background: color-mix(in srgb, var(--ember) 8%, var(--night-2)); }
+.approval h4 { margin: 0; font: 600 15.5px/1.35 var(--sans); }
+.approval .why { margin: 0; font-size: 15px; }
+.approval pre {
+  margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow: auto;
+  background: var(--night); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  font: 13.5px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.approval .where-run { margin: -4px 0 0; color: var(--mist); font-size: 13px; }
+.approval details summary { cursor: pointer; color: var(--mist); font-size: 13.5px; }
+.approval details[open] summary { margin-bottom: 8px; }
+.approval .actions { gap: 8px; }
+.approval.answered { padding: 8px 14px; gap: 6px; background: none; }
+.approval.answered .actions, .approval.answered details, .approval.answered .why, .approval.answered .where-run { display: none; }
+.approval.answered pre { max-height: 3.2em; font-size: 12.5px; }
+.approval .verdict { font-size: 13.5px; color: var(--mist); }
+.approval .verdict.no { color: var(--ember); }
+.term-chip {
+  border: 1px solid color-mix(in srgb, var(--ember) 55%, transparent); color: var(--ember); background: none;
+  border-radius: 999px; padding: 3px 10px; font-size: 12.5px; white-space: nowrap;
+}
+.term-chip[hidden] { display: none; }
+.model.danger:has(input:checked) { border-color: color-mix(in srgb, var(--ember) 60%, var(--line)); background: color-mix(in srgb, var(--ember) 7%, transparent); }
+.model.danger input { accent-color: var(--ember); }
+.model .rec { color: var(--green); font-weight: 600; font-size: 12.5px; margin-left: 6px; }
 
 /* ---- customizations (the assistant adds design changes here) ---- */
 
@@ -531,6 +563,7 @@ details.more[open] summary { margin-bottom: 10px; }
     <strong id="botName">Assistant</strong>
     <button class="where" id="where" type="button" aria-haspopup="true" aria-expanded="false">Connecting…</button>
     <div class="brain-menu" id="brainMenu" role="menu" hidden></div>
+    <button class="term-chip" id="termChip" type="button" hidden title="The assistant can run commands on this computer without asking. Change under Settings.">Terminal: free</button>
   </div>
   <nav>
     <button class="ghost gpu-btn" id="gpuBtn" hidden>
@@ -543,7 +576,7 @@ details.more[open] summary { margin-bottom: 10px; }
     </button>
     <button class="ghost" id="toolsBtn" aria-label="Tools" title="Tools">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4.5 4.5 0 0 0 5.6 5.6l-8.6 8.6a2.1 2.1 0 0 1-3-3l8.6-8.6"/><path d="M14.5 6.5 17 4l3 3-2.5 2.5"/></svg>
-      <span>Tools</span><span class="dot" id="toolsDot" hidden></span>
+      <span>Tools</span><span class="count" id="toolsDot" hidden></span>
     </button>
     <button class="ghost" id="skillsBtn" aria-label="Skills" title="Skills">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>
@@ -645,6 +678,19 @@ details.more[open] summary { margin-bottom: 10px; }
           <div class="row"><button class="ghost" id="saveLocal">Save</button><span class="msgline" id="localMsg" role="status"></span></div>
         </div>
       </details>
+    </section>
+
+    <section class="group-box">
+      <h3>Computer</h3>
+      <p>Let the assistant use this computer's terminal, so it can open programs, work with your files, and write and run small scripts for you.</p>
+      <div class="models" id="termModes" role="radiogroup" aria-label="Terminal access">
+        <label class="model"><input type="radio" name="term" value="off"><strong>Off</strong>
+          <small>It can't run anything on this computer. The safest choice.</small></label>
+        <label class="model"><input type="radio" name="term" value="ask"><strong>Ask every time<span class="rec">Recommended</span></strong>
+          <small>It shows you each command, and nothing runs until you press Allow.</small></label>
+        <label class="model danger"><input type="radio" name="term" value="free"><strong>Free</strong>
+          <small>Commands run without asking, except a few dangerous ones such as deleting folders. A mistake, or a web page that tricks the assistant, could change or delete your files.</small></label>
+      </div>
     </section>
 
     <section class="group-box">
@@ -787,6 +833,9 @@ function stepLabel(name, a) {
     case "load_skill": return `Reading the ${a.name || ""} skill`;
     case "save_skill": return `Saving the ${slugify(a.name || "new")} skill`;
     case "create_tool": return `Writing a new tool: ${a.name || ""}`;
+    case "run_command": return `Running ${q(a.command)}`;
+    case "start_program": return `Starting ${q(a.command)}`;
+    case "write_file": return `Writing ${String(a.path || "a file").split(/[\\/]/).pop()}`;
     case "read_tool": return `Reading the ${a.name || ""} tool`;
     case "set_assistant_name": return `Taking the name ${q(a.name)}`;
     case "ui_search": return `Looking through the interface for ${q(a.text)}`;
@@ -804,7 +853,8 @@ async function loadStatus() {
     userName = s.user || "";
     botName = s.name || "Assistant";
     $("botName").textContent = botName;
-    document.title = botName;
+    $("termChip").hidden = s.terminal !== "free";
+    setTabBadge();
     if (s.needs_setup && !loadStatus.prompted) { loadStatus.prompted = true; openPanel("settings", true); }
     canSee = s.vision !== false;
     $("attach").disabled = !canSee;
@@ -1085,6 +1135,10 @@ async function sendMessage(text) {
           if ((ev.name === "ui_edit" || ev.name === "ui_undo") && ev.ok) uiChanged = true;
           if (ev.name === "create_tool" && ev.ok) { refreshToolsDot(); toast("A new tool is waiting for your approval under Tools."); }
           if (ev.name === "set_assistant_name" && ev.ok) loadStatus();
+        } else if (ev.type === "approval") {
+          showApproval(f, ev);
+        } else if (ev.type === "approval_done") {
+          approvalDone(ev);
         } else if (ev.type === "done") {
           if (!streamed && ev.text) f.write(ev.text);
         } else if (ev.type === "error") {
@@ -1551,6 +1605,7 @@ function showSettings(st) {
   $("removeKey").hidden = !st.has_key;
   $("setKey").placeholder = st.has_key ? "Paste a new key to replace it" : "sk-ant-…";
   $("setLocal").value = st.local_model; $("setUrl").value = st.local_url;
+  document.querySelectorAll("#termModes input").forEach((r) => { r.checked = r.value === st.terminal_mode; });
   const list = $("modelList"); list.innerHTML = "";
   for (const m of st.claude_models) {
     const l = document.createElement("label"); l.className = "model";
@@ -1629,6 +1684,59 @@ $("uiReset").addEventListener("click", async () => {
   if (!confirm("Go back to the original look? Your changes stay in the list, so you can restore them later.")) return;
   try { await post("/api/ui/reset"); location.reload(); } catch (e) { toast(e.message); }
 });
+
+/* ---------- terminal permission ---------- */
+const APPROVAL_TITLES = { command: "Run this command?", program: "Start this program?", file: "Write this file?" };
+let waitingApprovals = 0;
+function setTabBadge() { document.title = (waitingApprovals ? "(!) " : "") + botName; }
+function showApproval(f, ev) {
+  f.closeText();
+  const c = document.createElement("div");
+  const risky = /Asking because/.test(ev.why || "");
+  c.className = "approval" + (risky ? " risky" : ""); c.id = `a-${ev.id}`;
+  c.innerHTML = `<h4></h4><p class="why"></p><pre></pre><p class="where-run"></p>
+    ${ev.extra ? `<details><summary>Show what it will run</summary><pre class="extra"></pre></details>` : ""}
+    <div class="actions"><button class="primary">Allow</button><button class="ghost">Don't allow</button></div>
+    <span class="verdict" hidden></span>`;
+  c.querySelector("h4").textContent = APPROVAL_TITLES[ev.kind] || "Allow this?";
+  c.querySelector(".why").textContent = ev.why || "";
+  c.querySelector("pre").textContent = ev.title;
+  c.querySelector(".where-run").textContent = ev.detail || "";
+  if (ev.extra) c.querySelector(".extra").textContent = ev.extra;
+  const [yes, no] = c.querySelectorAll(".actions button");
+  const answer = async (allow) => {
+    yes.disabled = no.disabled = true;
+    try { await post(`/api/approvals/${ev.id}`, { allow }); }
+    catch (e) { toast(e.message); yes.disabled = no.disabled = false; }
+  };
+  yes.addEventListener("click", () => answer(true));
+  no.addEventListener("click", () => answer(false));
+  if (f.steps && f.steps.parentNode === f.box) f.steps.after(c); else f.box.appendChild(c);
+  f.steps = null;
+  waitingApprovals++; setTabBadge();
+  scrollDown(true); yes.focus({ preventScroll: true });
+}
+function approvalDone(ev) {
+  const c = $(`a-${ev.id}`);
+  if (!c) return;
+  waitingApprovals = Math.max(0, waitingApprovals - 1); setTabBadge();
+  c.classList.add("answered");
+  const v = c.querySelector(".verdict"); v.hidden = false;
+  v.textContent = ev.allow ? "Allowed by you" : "Not allowed";
+  v.classList.toggle("no", !ev.allow);
+}
+document.querySelectorAll('#termModes input').forEach((r) => r.addEventListener("change", async () => {
+  if (r.value === "free" && !confirm("Let the assistant run commands on this computer without asking?\n\n" +
+      "It could change or delete your files by mistake, or if a web page tricks it. Dangerous commands such as deleting folders still ask first.")) {
+    loadSettings(); return;
+  }
+  try {
+    await post("/api/settings", { terminal_mode: r.value });
+    toast({ off: "Terminal turned off.", ask: "The assistant now asks before every command.", free: "Terminal is free. Commands run without asking." }[r.value]);
+    loadStatus();
+  } catch (e) { toast(e.message); loadSettings(); }
+}));
+$("termChip").addEventListener("click", () => openPanel("settings", true));
 
 /* ---------- customizing by chat ---------- */
 const DESIGN_IDEAS = ["Make the text a bit bigger", "Use warmer colors", "Move the message box to the top"];

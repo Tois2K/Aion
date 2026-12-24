@@ -78,6 +78,21 @@ def check(html: str) -> str:
     return ""
 
 
+# Code the assistant may not add to the page: it could approve commands or tools, or change
+# settings, without the user. (The page's own buttons for that stay as they are.)
+FORBIDDEN = [r"fetch\s*\(", r"XMLHttpRequest", r"sendBeacon", r"WebSocket", r"EventSource", r"\bapi\s*\(", r"\bpost\s*\(",
+             r"/api/", r"approv", r"answerApproval", r"\.click\s*\(", r"dispatchEvent", r"\beval\s*\(", r"Function\s*\(",
+             r"\bimport\s*\(", r"<script[^>]*\bsrc", r"<iframe", r"terminal_mode", r"\bsetTimeout\s*\(\s*['\"]",
+             r"<form", r"formaction", r"\.submit\s*\("]
+
+
+def _new_code(old: str, new: str) -> str:
+    for pattern in FORBIDDEN:
+        if len(re.findall(pattern, new, re.I)) > len(re.findall(pattern, old, re.I)):
+            return re.sub(r"\\[sbw]|[\\*?()\[\]]", "", pattern)
+    return ""
+
+
 def edit(old: str, new: str, note: str = "") -> str:
     with _lock:
         html = text()
@@ -86,6 +101,10 @@ def edit(old: str, new: str, note: str = "") -> str:
             raise ValueError("That text wasn't found. Use ui_search or ui_read to copy the exact current text.")
         if n > 1:
             raise ValueError(f"That text appears {n} times. Include more surrounding lines so it's unique.")
+        added = _new_code(old, new)
+        if added:
+            raise ValueError(f"Not saved: design changes can't add code that talks to the server or clicks things ({added}). "
+                             "To add a button that sends a message, call the page's sendMessage(\"...\") function.")
         result = html.replace(old, new, 1)
         problem = check(result)
         if problem:

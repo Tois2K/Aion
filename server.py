@@ -26,7 +26,9 @@ import brains
 import config
 import settings
 import ui_store
+import approvals
 from tools import custom as tool_store
+from tools import terminal
 import gpu
 from memory.chats import ChatStore, auto_title, new_id, now
 from memory import media
@@ -37,6 +39,25 @@ from skills.store import get_skill_store
 UI_FILE = Path(__file__).resolve().parent / "ui" / "index.html"
 
 app = FastAPI(title="AI assistant")
+
+
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
+
+
+@app.middleware("http")
+async def same_origin_only(request, call_next):
+    """Only this page may change things. Other websites open in the browser can't send
+    requests here (Origin check), and look-alike domains pointing at this computer can't
+    either (Host check). Reaching it from other devices needs HOST set in config."""
+    from fastapi.responses import JSONResponse
+    host = (request.headers.get("host") or "").rsplit(":", 1)[0].lower()
+    if config.HOST in ("127.0.0.1", "localhost") and host not in LOCAL_HOSTS:
+        return JSONResponse({"detail": "Unknown host."}, status_code=403)
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        origin = request.headers.get("origin")
+        if origin and origin.split("://", 1)[-1].lower() != (request.headers.get("host") or "").lower():
+            return JSONResponse({"detail": "Requests from other websites aren't allowed."}, status_code=403)
+    return await call_next(request)
 store = get_store()
 skills = get_skill_store()
 chats = ChatStore()
@@ -139,7 +160,7 @@ def safe_index():
 def status():
     brain = brains.current()
     local = brain.name == "local" and ("localhost" in settings.local_url() or "127.0.0.1" in settings.local_url())
-    return {"model": brain.model, "brain": brain.name, "local": local, "name": settings.assistant_name(),
+    return {"model": brain.model, "brain": brain.name, "local": local, "name": settings.assistant_name(), "terminal": terminal.mode(),
             "needs_setup": not settings.claude_key() and not _local_reachable(),
             "facts": len(store.facts()), "conversations": len(store.episodes()),
             "memory_search": store.embed_ok, "user": _user_name(), "vision": agent.vision_ok()}
@@ -181,6 +202,7 @@ async def chat(msg: Message):
     cancel = threading.Event()
 
     def work():
+        approvals.begin(q.put, cancel)
         # blocks keep the reply in order: text, steps, more text...
         entry = {"role": "assistant", "text": "", "blocks": [], "thought": "", "thought_s": 0}
         blocks = entry["blocks"]
@@ -231,6 +253,7 @@ async def chat(msg: Message):
                     session.title = auto_title(text) if text else "Image"
                 session.updated, session.dirty = now(), True
                 session.save()
+            approvals.end()
             busy.release()
             q.put(None)
 
@@ -368,6 +391,18 @@ class SettingsIn(BaseModel):
     claude_model: str | None = None
     local_model: str | None = None
     local_url: str | None = None
+    terminal_mode: str | None = None
+
+
+class ApprovalIn(BaseModel):
+    allow: bool
+
+
+@app.post("/api/approvals/{aid}")
+def approval_answer(aid: str, a: ApprovalIn):
+    if not approvals.answer(aid, a.allow):
+        raise HTTPException(404, "That question has already been answered or has expired.")
+    return {"ok": True}
 
 
 def _settings_out() -> dict:
@@ -375,7 +410,7 @@ def _settings_out() -> dict:
     return {"assistant_name": settings.assistant_name(), "has_key": bool(key),
             "key_hint": f"…{key[-4:]}" if len(key) > 8 else "", "claude_model": settings.claude_model(),
             "claude_models": CLAUDE_MODELS, "local_model": settings.local_model(), "local_url": settings.local_url(),
-            "brain": brains.active()}
+            "brain": brains.active(), "terminal_mode": terminal.mode()}
 
 
 @app.get("/api/settings")
@@ -407,6 +442,10 @@ def settings_set(s: SettingsIn):
         changes["local_model"] = s.local_model.strip() or None
     if s.local_url is not None:
         changes["local_url"] = s.local_url.strip() or None
+    if s.terminal_mode is not None:
+        if s.terminal_mode not in terminal.MODES:
+            raise HTTPException(400, "Unknown terminal setting.")
+        changes["terminal_mode"] = s.terminal_mode
     settings.update(**changes)
     return _settings_out()
 

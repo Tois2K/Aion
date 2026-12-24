@@ -67,4 +67,4 @@ def call(name: str, arguments):
 
 
 # Import tool modules so their @tool functions register themselves.
-from . import web, memory_tools, skill_tools, vision, browser, builder_tools, ui_tools  # noqa: E402,F401
+from . import web, memory_tools, skill_tools, vision, browser, builder_tools, ui_tools, terminal  # noqa: E402,F401

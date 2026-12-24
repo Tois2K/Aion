@@ -6,19 +6,30 @@ It thinks with **Claude** (from Anthropic, over the internet, with your own API 
 
 ---
 
-## Install (once)
+## Install on Linux (once)
 
-1. Download this folder to your computer (green **Code** button > **Download ZIP**, then unzip it somewhere like `Documents`), or clone it with Git.
-2. Double-click **`setup.bat`**.
-   - If Python isn't installed, it installs it for you (Windows may ask for permission).
+1. Put this folder somewhere in your home folder, for example `~/AI-Assistant` (clone it with Git, or download the ZIP and unzip it).
+2. Open a terminal in the folder and run:
+
+   ```
+   bash setup.sh
+   ```
+
+   - It installs what's missing (it may ask for your password to install Python or browser libraries).
    - It takes a few minutes the first time.
-   - When it's done, there's an **AI Assistant** shortcut on the desktop.
+   - When it's done, **AI Assistant** is in the app menu and on the desktop. If the desktop icon asks whether to trust it, choose **Allow Launching** (or **Trust**).
+
+Works on Ubuntu, Linux Mint, Debian, Fedora, Arch and most others.
 
 ## Start
 
-Double-click **AI Assistant** on the desktop (or `start.bat` in the folder). A black window opens. Keep it open while you use the assistant. Your web browser opens the assistant at **http://localhost:7860**.
+Click **AI Assistant** in the app menu or on the desktop (or run `./start.sh`). A terminal window opens. Keep it open while you use the assistant. Your web browser opens the assistant at **http://localhost:7860**. Clicking the icon again while it's running just opens the page.
 
-To stop it, close the black window.
+To stop it, close the terminal window.
+
+## On Windows
+
+Double-click **`setup.bat`** (it installs Python if needed and puts **AI Assistant** on the desktop), then start it from the desktop icon or `start.bat`. Everything works the same, except that commands use PowerShell instead of the Linux terminal.
 
 ## Connect Claude (once)
 
@@ -56,6 +67,23 @@ The page reloads with the change. Every change is saved as a version, so you can
 
 **If a change ever breaks the page,** open **http://localhost:7860/safe**. It always shows the original interface, where you can open Settings and undo.
 
+### Let it use the computer
+
+Under **Settings > Computer** you choose how much the assistant may do on this computer through the terminal:
+
+- **Off** (the default): it can't run anything.
+- **Ask every time** (recommended): before every command or program it shows exactly what it wants to run, and why, with **Allow** and **Don't allow** buttons. If it wrote a script, you can open it and read it first.
+- **Free**: commands run without asking. A few dangerous kinds still ask first: deleting folders, admin rights (`sudo`), touching disks, shutting down, uninstalling software. A red **Terminal: free** label in the top bar reminds you it's on. Use it only if you're comfortable with the assistant changing files on its own: a mistake, or a web page that tricks it, could change or delete files.
+
+Then you can ask things like:
+
+- "Open Firefox." / "Open my Pictures folder."
+- "How much space is left on the disk?"
+- "Rename all the photos from the summer trip by date."
+- "Every month I sort my downloads by type. Can you do that for me?"
+
+For fiddly or repeated jobs it writes a small Python script, saves it in `data/workspace`, and runs it. Commands can't use `sudo` (it doesn't know your password); when something needs admin rights it gives you the exact command to run yourself. Commands never see the Claude API key.
+
 ### Teach it new skills
 
 Skills are instruction sheets it reads before certain tasks, like "how I want my emails written". Ask: "Write a skill for planning my weekly grocery shopping." See and edit them under **Skills**.
@@ -72,13 +100,13 @@ Only approve tools whose description makes sense to you. If you're unsure, ask t
 
 ## Your data
 
-Everything personal lives in the **`data`** folder: chats, memories, skills, tools, settings (including the API key) and design changes. Nothing is sent anywhere except the messages you send to Claude (to Anthropic) and the web searches and pages the assistant visits.
+Everything personal lives in the **`data`** folder: chats, memories, skills, tools, scripts, settings (including the API key) and design changes. Nothing is sent anywhere except the messages you send to Claude (to Anthropic) and the web searches and pages the assistant visits.
 
 To back up the assistant, copy the `data` folder. To start completely fresh, delete it.
 
 ## Updating
 
-If you installed with Git, double-click **`update.bat`**. Your `data` folder is kept.
+If you installed with Git, run `./update.sh` (on Windows: double-click `update.bat`). Your `data` folder is kept.
 
 If you have customized the look, updates to the original interface show up after **Settings > Look and layout > Back to original** (your changes stay in the version list).
 
@@ -88,8 +116,8 @@ To run without the internet, install [Ollama](https://ollama.com), download a mo
 
 ## Troubleshooting
 
-- **The browser says it can't connect:** the black window isn't running. Start it again.
+- **The browser says it can't connect:** the terminal window isn't running. Start it again from the icon.
 - **"Claude didn't accept the API key":** paste the key again under Settings, and check that you have credit in the Anthropic console.
-- **Something else is wrong:** close the black window and start again. Most problems go away with a restart.
+- **Something else is wrong:** close the terminal window and start again. Most problems go away with a restart.
 
 Advanced settings (port, search region and so on) are listed in `config.py`; copy `config_local.example.py` to `config_local.py` to change them.
