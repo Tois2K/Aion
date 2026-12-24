@@ -1,0 +1,1718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25'%3E%3Cstop offset='0' stop-color='%23C9FFE6'/%3E%3Cstop offset='.45' stop-color='%235FF2B0'/%3E%3Cstop offset='1' stop-color='%238E7CFF'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<style>
+:root {
+  --night: #0F1A2E;      /* polar night: page */
+  --night-2: #16233D;    /* raised surfaces */
+  --night-3: #1D2D4C;    /* hover, user bubble */
+  --line: #273A5E;
+  --snow: #E9EEF6;       /* text */
+  --mist: #8D9AB3;       /* secondary text */
+  --green: #5FF2B0;      /* aurora */
+  --teal: #3FD0E0;
+  --violet: #8E7CFF;
+  --ember: #FF8F80;      /* errors */
+  --glow: .22;
+  --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --col: 740px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --night: #EEF2F8; --night-2: #FFFFFF; --night-3: #DAE3F1; --line: #D3DCEB;
+    --snow: #14213B; --mist: #5A6783; --green: #0C9C6A; --teal: #0E8FA3; --violet: #6650E6;
+    --ember: #C2412F; --glow: .12; color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --night: #EEF2F8; --night-2: #FFFFFF; --night-3: #DAE3F1; --line: #D3DCEB;
+  --snow: #14213B; --mist: #5A6783; --green: #0C9C6A; --teal: #0E8FA3; --violet: #6650E6;
+  --ember: #C2412F; --glow: .12; color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--night);
+  color: var(--snow);
+  font: 16px/1.5 var(--sans);
+  display: flex;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+.stage { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+
+/* ---- chat history sidebar ------------------------------------------------- */
+.sidebar {
+  position: relative; z-index: 3; flex: none; width: 272px; height: 100%;
+  display: flex; flex-direction: column;
+  background: color-mix(in srgb, var(--night-2) 70%, transparent);
+  border-right: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  transition: margin-left .3s cubic-bezier(.2,.8,.2,1);
+}
+body.sidebar-closed .sidebar { margin-left: -273px; }
+.sidebar .top { display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 8px 20px; }
+.sidebar h2 { font: 400 21px/1.2 var(--serif); margin: 0; }
+.chat-list { flex: 1; overflow-y: auto; padding: 4px 10px 18px; }
+.group { color: var(--mist); font-size: 12.5px; padding: 14px 10px 5px; }
+.chat-item { position: relative; display: flex; align-items: center; border-radius: 10px; }
+.chat-item:hover, .chat-item:focus-within { background: var(--night-3); }
+.chat-item[aria-current="true"] { background: var(--night-3); }
+.chat-item[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: linear-gradient(var(--green), var(--violet)); }
+.chat-item .open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 8px 10px 8px 12px; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-item .acts { display: flex; gap: 2px; padding-right: 4px; opacity: 0; }
+.chat-item:hover .acts, .chat-item:focus-within .acts { opacity: 1; }
+.chat-item .acts button { background: none; border: 0; border-radius: 7px; padding: 5px; color: var(--mist); display: grid; place-items: center; }
+.chat-item .acts button:hover { color: var(--snow); background: var(--night-2); }
+.chat-item .acts button.armed { color: var(--ember); font-size: 12.5px; padding: 4px 8px; }
+.chat-item .acts svg { width: 15px; height: 15px; }
+.chat-item input { flex: 1; min-width: 0; margin: 3px 4px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--green); background: var(--night); color: var(--snow); font: 14.5px var(--sans); outline: none; }
+.chat-list .empty { padding: 14px 10px; }
+.icon-btn { background: none; border: 1px solid transparent; border-radius: 10px; padding: 7px; color: var(--mist); display: grid; place-items: center; }
+.icon-btn:hover { color: var(--snow); background: var(--night-2); border-color: var(--line); }
+.icon-btn svg { width: 18px; height: 18px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 6px; }
+
+/* ---- the sky: one aurora band that brightens while the assistant works ---------- */
+.sky {
+  position: fixed; inset: -20vh -10vw auto; height: 60vh; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(40% 60% at 25% 40%, var(--green), transparent 70%),
+    radial-gradient(35% 55% at 60% 30%, var(--teal), transparent 70%),
+    radial-gradient(40% 60% at 85% 45%, var(--violet), transparent 70%);
+  filter: blur(70px);
+  opacity: var(--glow);
+  transition: opacity 1.2s ease;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+body[data-state="working"] .sky { opacity: calc(var(--glow) * 2.2); animation-duration: 9s; }
+@keyframes drift {
+  from { transform: translateX(-4vw) skewX(-6deg); }
+  to   { transform: translateX(4vw) skewX(6deg); }
+}
+
+/* ---- the orb ------------------------------------------------------------ */
+.orb {
+  --s: 28px;
+  position: relative; flex: none;
+  width: var(--s); height: var(--s); border-radius: 50%;
+  isolation: isolate;
+}
+.orb::before, .orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+.orb::before {
+  background: conic-gradient(from 0deg, var(--green), var(--teal), var(--violet), var(--green));
+  filter: blur(calc(var(--s) * .08));
+  animation: spin 18s linear infinite, breathe 6s ease-in-out infinite;
+}
+.orb::after {
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(255,255,255,0) 42%),
+              radial-gradient(circle at 70% 80%, rgba(15,26,46,.35), transparent 60%);
+}
+body[data-state="working"] .orb::before { animation-duration: 3s, 1.6s; filter: blur(calc(var(--s) * .05)) saturate(1.3); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes breathe { 50% { scale: 1.06; } }
+.orb.hero { --s: 112px; margin-bottom: 28px; }
+.orb.hero::before { box-shadow: 0 0 60px 6px color-mix(in srgb, var(--green) 35%, transparent); }
+
+/* ---- header ---------------------------------------------------------------- */
+header {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 20px;
+}
+.who { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.who strong { font-weight: 600; font-size: 17px; letter-spacing: .01em; }
+.where { color: var(--mist); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: none; border: 1px solid transparent; border-radius: 9px; padding: 4px 8px 4px 2px; cursor: pointer; min-width: 0; font-family: var(--sans); }
+.where:hover, .where[aria-expanded="true"] { color: var(--snow); border-color: var(--line); background: var(--night-2); }
+.where::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 0 3px 8px; border-right: 1.5px solid; border-bottom: 1.5px solid; rotate: 45deg; opacity: .7; }
+.where.cloud::before { background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+.who { position: relative; }
+.brain-menu { position: absolute; top: calc(100% + 8px); left: 30px; z-index: 30; width: min(340px, calc(100vw - 32px));
+  background: var(--night-2); border: 1px solid var(--line); border-radius: 16px; padding: 6px; box-shadow: 0 18px 50px -12px rgba(0,0,0,.6); }
+.brain-menu .head { color: var(--mist); font-size: 12.5px; padding: 8px 12px 6px; }
+.brain-opt { display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; width: 100%; text-align: left; background: none; border: 0;
+  border-radius: 11px; padding: 10px 12px; color: var(--snow); }
+.brain-opt:hover:not(:disabled) { background: var(--night-3); }
+.brain-opt:disabled { opacity: .55; cursor: default; }
+.brain-opt .tick { grid-row: span 3; width: 14px; height: 14px; margin-top: 3px; border-radius: 50%; border: 1.5px solid var(--mist); }
+.brain-opt[aria-checked="true"] .tick { border-color: var(--green); background: radial-gradient(circle, var(--green) 45%, transparent 50%); }
+.brain-opt b { font-weight: 600; font-size: 14.5px; }
+.brain-opt .m { color: var(--mist); font-size: 12.5px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.brain-opt .n { color: var(--mist); font-size: 13px; line-height: 1.4; }
+.where::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin: 0 7px 1px 2px; box-shadow: 0 0 8px var(--green); }
+.where.off::before { background: var(--ember); box-shadow: none; }
+header nav { margin-left: auto; display: flex; gap: 6px; }
+.ghost {
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; flex: none;
+  background: transparent; border: 1px solid transparent; border-radius: 10px;
+  padding: 7px 11px; color: var(--mist); font-size: 14.5px;
+}
+.ghost:hover { color: var(--snow); background: var(--night-2); border-color: var(--line); }
+.ghost svg { width: 17px; height: 17px; }
+
+/* ---- conversation ------------------------------------------------------------ */
+main { position: relative; z-index: 1; flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+.col { max-width: var(--col); margin: 0 auto; padding: 8px 20px 40px; }
+
+.welcome {
+  min-height: calc(100vh - 230px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+.welcome h1 {
+  font: 300 clamp(34px, 5.4vw, 50px)/1.1 var(--serif);
+  letter-spacing: -.015em; margin: 0 0 12px;
+}
+.welcome p { color: var(--mist); margin: 0 0 30px; font-size: 16.5px; }
+.ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 600px; }
+.ideas button {
+  background: var(--night-2); border: 1px solid var(--line); border-radius: 999px;
+  padding: 9px 16px; font-size: 14.5px; color: var(--snow);
+  transition: border-color .2s, transform .2s;
+}
+.ideas button:hover { border-color: var(--green); transform: translateY(-1px); }
+
+.msg { margin: 26px 0; }
+.msg.user { display: flex; justify-content: flex-end; }
+.msg.user .bubble {
+  background: var(--night-3); border-radius: 20px 20px 6px 20px;
+  padding: 10px 16px; max-width: 82%; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.msg.bot { display: grid; grid-template-columns: 26px 1fr; gap: 14px; }
+.msg.bot .orb { --s: 24px; margin-top: 4px; }
+.flow { min-width: 0; }
+.flow > .answer + .steps { margin-top: 14px; }
+.flow > .answer:empty:not(.caret) { display: none; }
+.msg.bot:not(.live) .orb::before { animation: none; }
+.answer { font: 400 17.5px/1.68 var(--serif); min-width: 0; overflow-wrap: anywhere; }
+.answer > :first-child { margin-top: 0; }
+.answer > :last-child { margin-bottom: 0; }
+.answer p, .answer ul, .answer ol { margin: 0 0 .85em; }
+.answer li { margin: .2em 0; }
+.answer h1, .answer h2, .answer h3 { font: 500 1.12em/1.3 var(--sans); margin: 1.3em 0 .5em; }
+.answer a { color: var(--green); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.answer code { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--night-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.answer pre { background: var(--night-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
+.answer pre code { background: none; border: 0; padding: 0; }
+.answer blockquote { margin: 0 0 .85em; padding-left: 14px; border-left: 2px solid var(--line); color: var(--mist); }
+.answer table { border-collapse: collapse; font: 14.5px/1.45 var(--sans); margin: 0 0 1em; display: block; overflow-x: auto; }
+.answer th, .answer td { border-bottom: 1px solid var(--line); padding: 7px 12px 7px 0; text-align: left; }
+.answer.error { font-family: var(--sans); font-size: 15.5px; color: var(--ember); }
+.caret::after {
+  content: ""; display: inline-block; width: .5em; height: 1.05em; margin-left: 2px; vertical-align: -.15em;
+  border-radius: 2px; background: linear-gradient(var(--green), var(--violet));
+  animation: blink 1s steps(2) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* steps: what the assistant is doing right now */
+.steps { list-style: none; margin: 2px 0 12px; padding: 0; font-size: 14.5px; }
+.steps:empty { display: none; }
+.step { display: flex; align-items: baseline; gap: 9px; padding: 3px 0; color: var(--mist); min-width: 0; }
+.step .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--mist); translate: 0 -1px; }
+.step.done .dot { background: var(--green); border-color: var(--green); }
+.step.tidy .dot { background: none; border-color: var(--violet); }
+.step.tidy .label { font-style: italic; }
+.step.failed .dot { background: var(--ember); border-color: var(--ember); }
+.step .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step.running .dot { border-color: var(--green); animation: pulse 1.1s ease-in-out infinite; }
+.step.running .label {
+  background: linear-gradient(90deg, var(--mist) 0%, var(--snow) 45%, var(--green) 55%, var(--mist) 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 1.8s linear infinite;
+}
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 25%, transparent); } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+details.thought { margin: 0 0 10px; font-size: 14.5px; color: var(--mist); }
+details.thought summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+details.thought summary::-webkit-details-marker { display: none; }
+details.thought summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid; border-bottom: 1.5px solid; rotate: -45deg; transition: rotate .2s; }
+details.thought[open] summary::before { rotate: 45deg; }
+details.thought .text { white-space: pre-wrap; margin: 8px 0 4px; padding-left: 12px; border-left: 2px solid var(--line); max-height: 260px; overflow-y: auto; font-size: 14px; line-height: 1.55; }
+
+/* ---- composer ---------------------------------------------------------------- */
+footer { position: relative; z-index: 2; padding: 0 20px 14px; }
+.composer {
+  max-width: var(--col); margin: 0 auto;
+  display: flex; align-items: flex-end; gap: 10px;
+  background: var(--night-2); border: 1px solid var(--line); border-radius: 22px;
+  padding: 10px 10px 10px 8px;
+  flex-wrap: wrap;
+  box-shadow: 0 10px 40px -18px rgba(0,0,0,.6);
+  transition: border-color .25s, box-shadow .25s;
+}
+.attach { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: none; color: var(--mist); display: grid; place-items: center; }
+.attach:hover { color: var(--snow); background: var(--night-3); }
+.attach svg { width: 20px; height: 20px; }
+.attach:disabled { opacity: .35; cursor: default; background: none; }
+.previews { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 4px 6px 10px; }
+.previews:empty { display: none; }
+.preview { position: relative; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.preview button { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; border: 0; padding: 0;
+  background: rgba(10,16,28,.8); color: #fff; display: grid; place-items: center; }
+.preview button svg { width: 11px; height: 11px; }
+
+/* images in messages */
+.pics { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-bottom: 6px; max-width: 82%; }
+.msg.user { flex-direction: column; align-items: flex-end; }
+.pics button { padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--night-2); line-height: 0; }
+.pics img { display: block; max-height: 220px; max-width: min(320px, 70vw); object-fit: cover; }
+.pics.one img { max-height: 320px; max-width: min(420px, 78vw); }
+.step-pics { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px 17px; }
+.step-pics button { padding: 0; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--night-2); line-height: 0; }
+.step-pics img { display: block; height: 96px; width: auto; max-width: 320px; }
+.pics button:hover, .step-pics button:hover { border-color: var(--green); }
+
+.lightbox { position: fixed; inset: 0; z-index: 30; background: rgba(4,8,16,.88); display: grid; place-items: center; padding: 24px; cursor: zoom-out; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 20px 80px rgba(0,0,0,.6); }
+.lightbox.live { cursor: default; padding: 76px 24px 24px; }
+.lightbox.live img { cursor: crosshair; max-height: calc(100vh - 100px); transition: opacity .2s; }
+.lightbox.busy img { opacity: .55; }
+.live-bar { position: absolute; top: 18px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 8px;
+  max-width: calc(100vw - 32px); background: var(--night-2); border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 6px 6px 18px; font-size: 14px; color: var(--snow); }
+.live-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.click-dot { position: fixed; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: none;
+  border: 2px solid var(--green); animation: ping .7s ease-out forwards; }
+@keyframes ping { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+.dropzone { position: fixed; inset: 12px; z-index: 25; border: 2px dashed var(--green); border-radius: 24px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--night) 82%, transparent); font: 400 30px/1.2 var(--serif); pointer-events: none; }
+.composer:focus-within {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--line));
+  box-shadow: 0 10px 40px -18px rgba(0,0,0,.6), 0 0 0 4px color-mix(in srgb, var(--green) 10%, transparent);
+}
+textarea {
+  flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--snow);
+  font: 16px/1.5 var(--sans); padding: 6px 0; max-height: 220px;
+}
+textarea::placeholder { color: var(--mist); }
+textarea:focus-visible { outline: none; }  /* the composer's glow shows focus */
+.send {
+  flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0;
+  display: grid; place-items: center;
+  background: linear-gradient(140deg, var(--green), var(--teal) 55%, var(--violet));
+  color: #0F1A2E; transition: transform .15s, opacity .2s;
+}
+.send:hover { transform: scale(1.06); }
+.send:disabled { opacity: .35; cursor: default; transform: none; }
+.send svg { width: 18px; height: 18px; }
+.send .stop { display: none; }
+body[data-state="working"] .send .go { display: none; }
+body[data-state="working"] .send .stop { display: block; }
+.hint { max-width: var(--col); margin: 7px auto 0; text-align: center; color: var(--mist); font-size: 12.5px; }
+
+/* ---- memory drawer ------------------------------------------------------------ */
+.scrim { position: fixed; inset: 0; z-index: 9; background: rgba(5,10,20,.45); opacity: 0; pointer-events: none; transition: opacity .25s; }
+.drawer {
+  position: fixed; z-index: 10; top: 0; right: 0; bottom: 0; width: min(400px, 100vw);
+  background: var(--night-2); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  translate: 100% 0; transition: translate .3s cubic-bezier(.2,.8,.2,1);
+}
+body.memories-open #drawer, body.skills-open #skillsDrawer { translate: 0 0; }
+body.memories-open .scrim, body.skills-open .scrim { opacity: 1; pointer-events: auto; }
+.drawer header { padding: 18px 18px 6px 22px; }
+.drawer h2 { font: 400 25px/1.2 var(--serif); margin: 0; }
+.drawer .sub { color: var(--mist); font-size: 14px; margin: 0 22px 12px; }
+.facts { list-style: none; margin: 0; padding: 0 12px 20px; overflow-y: auto; flex: 1; }
+.fact { display: flex; gap: 10px; align-items: flex-start; padding: 11px 10px; border-radius: 12px; }
+.fact:hover { background: var(--night-3); }
+.fact p { margin: 0; flex: 1; font-size: 15px; }
+.fact time { display: block; color: var(--mist); font-size: 12.5px; margin-top: 2px; }
+.fact button { background: none; border: 0; padding: 4px; border-radius: 8px; color: var(--mist); opacity: 0; transition: opacity .15s; }
+.fact:hover button, .fact button:focus-visible { opacity: 1; }
+.fact button:hover { color: var(--ember); }
+.fact button svg { width: 16px; height: 16px; display: block; }
+.empty { color: var(--mist); font-size: 14.5px; padding: 10px; }
+.drawer .foot { border-top: 1px solid var(--line); padding: 14px 22px; color: var(--mist); font-size: 13px; }
+.drawer .foot code { font-size: 12.5px; }
+.warn { color: var(--ember); }
+
+/* ---- skills panel ---------------------------------------------------------- */
+.drawer.wide { width: min(1000px, 100vw); }
+.skills { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px 1fr; border-top: 1px solid var(--line); }
+.skill-list { border-right: 1px solid var(--line); overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 3px; }
+.new-skill {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  background: none; border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; color: var(--snow); font-size: 14.5px;
+}
+.new-skill:hover { border-color: var(--green); }
+.new-skill svg { width: 16px; height: 16px; color: var(--green); }
+.skill-item { text-align: left; background: none; border: 1px solid transparent; border-radius: 12px; padding: 10px 12px; }
+.skill-item:hover { background: var(--night-3); }
+.skill-item[aria-current="true"] { background: var(--night-3); border-color: var(--line); }
+.skill-item strong { display: block; font-weight: 600; font-size: 14.5px; }
+.skill-item .desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--mist); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.skill-item .by { display: block; color: var(--green); font-size: 12px; margin-top: 4px; }
+.skill-list .tip { color: var(--mist); font-size: 13px; padding: 14px 12px 4px; margin-top: auto; }
+
+.editor { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 20px 24px; }
+.editor-empty { margin: auto; max-width: 360px; text-align: center; color: var(--mist); font-size: 15px; }
+.editor-empty h3 { font: 400 24px/1.25 var(--serif); color: var(--snow); margin: 0 0 8px; }
+#edForm:not([hidden]) { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; }
+#edForm h3 { font: 400 27px/1.2 var(--serif); margin: 0; overflow-wrap: anywhere; }
+#edForm .meta { color: var(--mist); font-size: 13px; margin: -8px 0 0; }
+#edForm label { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--mist); }
+#edForm label.grow { flex: 1; min-height: 280px; }
+#edForm input, #edForm textarea {
+  background: var(--night); border: 1px solid var(--line); border-radius: 10px; color: var(--snow);
+  padding: 9px 12px; font: 15px/1.5 var(--sans); outline: none; transition: border-color .2s;
+}
+#edForm input:focus, #edForm textarea:focus { border-color: color-mix(in srgb, var(--green) 60%, var(--line)); }
+#edForm textarea { flex: 1; resize: none; max-height: none; font: 14px/1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 12px 14px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.primary {
+  border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 600; font-size: 14.5px; color: #0F1A2E;
+  background: linear-gradient(140deg, var(--green), var(--teal) 55%, var(--violet));
+}
+.primary:hover { filter: brightness(1.08); }
+.ghost.danger:hover, .ghost.danger.armed { color: var(--ember); border-color: color-mix(in srgb, var(--ember) 40%, transparent); }
+.status { margin-left: auto; color: var(--mist); font-size: 13px; }
+.status.bad { color: var(--ember); }
+.back { display: none !important; align-self: flex-start; margin: -6px 0 -4px -10px; }
+
+/* ---- VRAM / paused ------------------------------------------------------------ */
+.gpu-btn .num { color: var(--mist); }
+body[data-gpu="paused"] .gpu-btn { color: var(--snow); border-color: color-mix(in srgb, var(--violet) 55%, transparent); }
+body[data-gpu="paused"] .orb::before { filter: grayscale(.85) brightness(.75); animation-play-state: paused; }
+body[data-gpu="paused"] .sky { opacity: calc(var(--glow) * .35); }
+body[data-gpu="paused"] .toast { bottom: 170px; }
+@media (max-width: 1100px) { body:not(.sidebar-closed) .where { font-size: 0; padding: 8px 6px; } }
+.paused-acts { display: flex; gap: 6px; flex: none; }
+.paused-bar {
+  max-width: var(--col); margin: 0 auto 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 8px 8px 18px; border-radius: 16px; font-size: 14.5px;
+  background: color-mix(in srgb, var(--violet) 14%, var(--night-2)); border: 1px solid color-mix(in srgb, var(--violet) 40%, var(--line));
+}
+
+.toast {
+  position: fixed; z-index: 20; left: 50%; bottom: 96px; translate: -50% 10px;
+  background: var(--night-3); border: 1px solid var(--line); border-radius: 12px;
+  padding: 9px 15px; font-size: 14px; opacity: 0; transition: opacity .25s, translate .25s; pointer-events: none;
+}
+.toast.show { opacity: 1; translate: -50% 0; }
+
+@media (max-width: 900px) {
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 10; margin-left: 0 !important;
+             background: var(--night-2); translate: -100% 0; transition: translate .3s cubic-bezier(.2,.8,.2,1); }
+  body.sidebar-open .sidebar { translate: 0 0; }
+  body.sidebar-open .scrim { opacity: 1; pointer-events: auto; }
+  .chat-item .acts { opacity: 1; }
+}
+@media (max-width: 600px) {
+  header { padding: 10px 14px; }
+  .ghost span { display: none; }
+  .where { font-size: 0; padding: 8px 6px; }
+  .brain-menu { left: -40px; }
+  .col { padding: 8px 16px 30px; }
+  footer { padding: 0 12px 10px; }
+  .hint { display: none; }
+  .msg.bot { grid-template-columns: 1fr; gap: 8px; }
+  .answer { font-size: 17px; }
+}
+@media (max-width: 760px) {
+  .skills { grid-template-columns: 1fr; }
+  .skills.editing .skill-list, .skills:not(.editing) .editor { display: none; }
+  .skill-list { border-right: 0; }
+  .back { display: inline-flex !important; }
+  .editor { padding: 16px; }
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* ---- settings and tools panels --------------------------------------------------- */
+body.settings-open #settingsDrawer, body.tools-open #toolsDrawer { translate: 0 0; }
+body.settings-open .scrim, body.tools-open .scrim { opacity: 1; pointer-events: auto; }
+#settingsDrawer { width: min(480px, 100vw); }
+.panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 22px 28px; }
+.group-box { border-top: 1px solid var(--line); padding: 18px 0 20px; display: flex; flex-direction: column; gap: 10px; }
+.group-box:first-child { border-top: 0; padding-top: 6px; }
+.group-box h3 { font: 400 21px/1.25 var(--serif); margin: 0; }
+.group-box p { margin: 0; color: var(--mist); font-size: 14px; }
+.group-box a { color: var(--teal); }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--mist); }
+.field input, .field select {
+  background: var(--night); border: 1px solid var(--line); border-radius: 10px; color: var(--snow);
+  padding: 9px 12px; font: 15px/1.5 var(--sans); outline: none; transition: border-color .2s; min-width: 0;
+}
+.field input:focus { border-color: color-mix(in srgb, var(--green) 60%, var(--line)); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row .field { flex: 1; }
+.models { display: flex; flex-direction: column; gap: 6px; }
+.model {
+  display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14.5px;
+}
+.model:has(input:checked) { border-color: color-mix(in srgb, var(--green) 55%, var(--line)); background: color-mix(in srgb, var(--green) 6%, transparent); }
+.model input { margin: 4px 0 0; accent-color: var(--green); grid-row: span 2; }
+.model small { color: var(--mist); font-size: 13px; }
+.keystate { font-size: 13.5px; color: var(--mist); }
+.keystate.ok { color: var(--green); }
+.msgline { font-size: 13.5px; min-height: 1em; color: var(--mist); }
+.msgline.bad { color: var(--ember); }
+.msgline.good { color: var(--green); }
+details.more summary { cursor: pointer; color: var(--mist); font-size: 14px; }
+details.more[open] summary { margin-bottom: 10px; }
+.versions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.versions li { display: flex; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 10px; font-size: 14px; }
+.versions li:hover { background: var(--night-3); }
+.versions li span { flex: 1; min-width: 0; }
+.versions time { display: block; color: var(--mist); font-size: 12.5px; }
+.versions button { padding: 5px 11px; font-size: 13px; }
+.safe-note { font-size: 13px !important; }
+.safe-note code { font-size: 12.5px; }
+
+.tools-wrap { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); padding: 16px 22px 28px; display: flex; flex-direction: column; gap: 14px; }
+.tool-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.tool-card.pending { border-color: color-mix(in srgb, var(--violet) 55%, var(--line)); }
+.tool-card header { padding: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tool-card h3 { margin: 0; font: 600 16px/1.3 var(--sans); }
+.tool-card .desc { margin: 0; color: var(--snow); font-size: 14.5px; }
+.badge { font-size: 12px; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--line); color: var(--mist); }
+.badge.approved { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+.badge.pending { color: var(--violet); border-color: color-mix(in srgb, var(--violet) 55%, transparent); }
+.tool-card .ask { margin: 0; font-size: 13.5px; color: var(--mist); }
+.tool-card pre { margin: 0; max-height: 360px; overflow: auto; background: var(--night); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; font: 13px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.tool-card details summary { cursor: pointer; color: var(--mist); font-size: 13.5px; }
+.tool-card details[open] summary { margin-bottom: 8px; }
+.builtin-list { margin: 0; padding: 0; list-style: none; columns: 2 260px; column-gap: 24px; }
+.builtin-list li { break-inside: avoid; padding: 6px 0; font-size: 13.5px; color: var(--mist); }
+.builtin-list strong { color: var(--snow); font-weight: 600; display: block; font-size: 14px; }
+.dot { display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11.5px; line-height: 18px; text-align: center;
+  background: var(--violet); color: #fff; margin-left: -4px; }
+.dot[hidden] { display: none; }
+.welcome.design .orb.hero { filter: hue-rotate(60deg); }
+@media (max-width: 1280px) { .stage > header nav .ghost span:not(.num):not(.dot) { display: none; } }
+@media (max-width: 600px) { #designBtn, #memBtn { display: none; } .stage > header nav { gap: 0; } .who { min-width: 0; } .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---- customizations (the assistant adds design changes here) ---- */
+
+</style>
+</head>
+<body data-state="idle">
+<div class="sky" aria-hidden="true"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Chats">
+  <div class="top">
+    <h2>Chats</h2>
+    <button class="icon-btn" id="sideNew" aria-label="New chat" title="New chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </button>
+  </div>
+  <nav class="chat-list" id="chatList"></nav>
+</aside>
+
+<div class="stage">
+<header>
+  <button class="icon-btn" id="sideBtn" aria-label="Show or hide chats" title="Chats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg>
+  </button>
+  <div class="who">
+    <div class="orb" aria-hidden="true"></div>
+    <strong id="botName">Assistant</strong>
+    <button class="where" id="where" type="button" aria-haspopup="true" aria-expanded="false">Connecting…</button>
+    <div class="brain-menu" id="brainMenu" role="menu" hidden></div>
+  </div>
+  <nav>
+    <button class="ghost gpu-btn" id="gpuBtn" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>
+      <span id="gpuLabel">Free VRAM</span>
+    </button>
+    <button class="ghost" id="designBtn" aria-label="Customize the look" title="Change how this looks, by chatting">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18.4 3.6a2 2 0 0 1 2.8 2.8L12 15.6 8.4 12Z"/><path d="M8.4 12c-2.3 0-4 1.7-4 4 0 1.7-.6 2.9-1.9 3.9 3.8.6 7.6-.3 8.9-1.6 1.2-1.3 1.2-3.5 0-4.7Z"/></svg>
+      <span>Customize</span>
+    </button>
+    <button class="ghost" id="toolsBtn" aria-label="Tools" title="Tools">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4.5 4.5 0 0 0 5.6 5.6l-8.6 8.6a2.1 2.1 0 0 1-3-3l8.6-8.6"/><path d="M14.5 6.5 17 4l3 3-2.5 2.5"/></svg>
+      <span>Tools</span><span class="dot" id="toolsDot" hidden></span>
+    </button>
+    <button class="ghost" id="skillsBtn" aria-label="Skills" title="Skills">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>
+      <span>Skills</span>
+    </button>
+    <button class="ghost" id="memBtn" aria-label="Memories" title="Memories">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.2 4.6.7.7 1.3 1.6 1.3 2.6V17h5v-.8c0-1 .6-1.9 1.3-2.6 1-1 2.2-2.4 2.2-4.6a6 6 0 0 0-6-6Z"/><path d="M10 21h4"/></svg>
+      <span>Memories</span>
+    </button>
+    <button class="ghost" id="setBtn" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+      <span>Settings</span>
+    </button>
+    <button class="ghost" id="newBtn" aria-label="New chat" title="New chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span>New chat</span>
+    </button>
+  </nav>
+</header>
+
+<main id="scroller">
+  <div class="col" id="log">
+    <section class="welcome" id="welcome">
+      <div class="orb hero" aria-hidden="true"></div>
+      <h1 id="greeting">Hello.</h1>
+      <p>Ask me anything, or have me look something up.</p>
+      <div class="ideas">
+        <button>What's in the news today?</button>
+        <button>What do you remember about me?</button>
+        <button>Help me plan dinner for tonight</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="paused-bar" id="pausedBar" hidden>
+    <span id="pausedText">Paused so your graphics card is free.</span>
+    <span class="paused-acts">
+      <button type="button" class="ghost" id="useClaudeBtn" hidden>Use Claude meanwhile</button>
+      <button type="button" class="primary" id="resumeBtn">Resume</button>
+    </span>
+  </div>
+  <form class="composer" id="form">
+    <div class="previews" id="previews"></div>
+    <button class="attach" id="attach" type="button" aria-label="Attach images" title="Attach images (or paste / drop them)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="m20.5 16-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20"/></svg>
+    </button>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    <textarea id="input" rows="1" placeholder="Write a message" aria-label="Write a message" autofocus></textarea>
+    <button class="send" id="send" type="submit" aria-label="Send" disabled>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+      <svg class="stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/></svg>
+    </button>
+  </form>
+  <p class="hint">Enter to send, Shift+Enter for a new line</p>
+</footer>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="settingsDrawer" aria-label="Settings" aria-hidden="true">
+  <header>
+    <h2>Settings</h2>
+    <nav><button class="ghost" id="closeSettings" aria-label="Close settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></nav>
+  </header>
+  <div class="panel-body">
+    <section class="group-box">
+      <h3>Name</h3>
+      <p>What should the assistant be called? You can also just tell it in a chat.</p>
+      <div class="row">
+        <label class="field"><span class="sr">Name</span><input id="setName" maxlength="40" autocomplete="off"></label>
+        <button class="ghost" id="saveName">Save</button>
+      </div>
+    </section>
+
+    <section class="group-box">
+      <h3>Claude</h3>
+      <p>Claude runs at Anthropic and needs an API key. Create one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> and paste it here. It's stored only on this computer.</p>
+      <div class="keystate" id="keyState"></div>
+      <div class="row">
+        <label class="field"><span class="sr">API key</span><input id="setKey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"></label>
+        <button class="primary" id="saveKey">Save key</button>
+      </div>
+      <div class="row">
+        <button class="ghost" id="testBtn">Test connection</button>
+        <button class="ghost danger" id="removeKey" hidden>Remove key</button>
+      </div>
+      <div class="msgline" id="keyMsg" role="status"></div>
+      <div class="models" id="modelList" role="radiogroup" aria-label="Claude model"></div>
+    </section>
+
+    <section class="group-box">
+      <details class="more">
+        <summary>Local model (Ollama, optional)</summary>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <p>Runs on this computer's graphics card instead of the internet. Needs <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> and a downloaded model.</p>
+          <label class="field">Model name<input id="setLocal" placeholder="e.g. qwen3:14b" spellcheck="false" autocomplete="off"></label>
+          <label class="field">Server address<input id="setUrl" spellcheck="false" autocomplete="off"></label>
+          <div class="row"><button class="ghost" id="saveLocal">Save</button><span class="msgline" id="localMsg" role="status"></span></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="group-box">
+      <h3>Look and layout</h3>
+      <p id="uiState"></p>
+      <div class="row">
+        <button class="primary" id="designBtn2">Change the look by chatting</button>
+        <button class="ghost" id="uiUndo">Undo last change</button>
+        <button class="ghost danger" id="uiReset">Back to original</button>
+      </div>
+      <ul class="versions" id="uiVersions"></ul>
+      <p class="safe-note">If a change ever breaks the page, open <a href="/safe"><code id="safeUrl">/safe</code></a> to get the original back.</p>
+    </section>
+  </div>
+</aside>
+
+<aside class="drawer wide" id="toolsDrawer" aria-label="Tools" aria-hidden="true">
+  <header>
+    <h2>Tools</h2>
+    <nav><button class="ghost" id="closeTools" aria-label="Close tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></nav>
+  </header>
+  <p class="sub">Tools are small programs the assistant can run. It can write new ones itself, but they only run after you've approved them here.</p>
+  <div class="tools-wrap" id="toolsWrap"></div>
+</aside>
+
+<aside class="drawer" id="drawer" aria-label="Memories" aria-hidden="true">
+  <header>
+    <h2>Memories</h2>
+    <nav><button class="ghost" id="closeMem" aria-label="Close memories">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button></nav>
+  </header>
+  <p class="sub" id="memSub"></p>
+  <ul class="facts" id="facts"></ul>
+  <div class="foot" id="memFoot"></div>
+</aside>
+
+<aside class="drawer wide" id="skillsDrawer" aria-label="Skills" aria-hidden="true">
+  <header>
+    <h2>Skills</h2>
+    <nav><button class="ghost" id="closeSkills" aria-label="Close skills">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button></nav>
+  </header>
+  <p class="sub">Instructions the assistant reads before specific tasks. Only the descriptions are kept in mind, so skills don't slow it down.</p>
+  <div class="skills" id="skillsGrid">
+    <div class="skill-list" id="skillList">
+      <button class="new-skill" id="newSkill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        New skill
+      </button>
+      <div id="skillItems"></div>
+      <p class="tip">You can also ask the assistant to write one, for example “Research how to prompt Flux and write a skill for it.”</p>
+    </div>
+    <div class="editor">
+      <div class="editor-empty" id="edEmpty">
+        <h3>Pick a skill to read or edit it</h3>
+        <p>Or create a new one. A skill is plain Markdown: rules, templates and examples for one kind of task.</p>
+      </div>
+      <form id="edForm" hidden>
+        <button type="button" class="ghost back" id="edBack">‹ All skills</button>
+        <h3 id="edTitle"></h3>
+        <p class="meta" id="edMeta"></p>
+        <label id="edNameWrap">Name
+          <input id="edName" placeholder="flux-prompting" autocomplete="off" spellcheck="false">
+        </label>
+        <label>When should it be used?
+          <input id="edDesc" placeholder="How to write prompts for Flux image models. Use when asked for an image." autocomplete="off">
+        </label>
+        <label class="grow">Instructions
+          <textarea id="edBody" spellcheck="false"></textarea>
+        </label>
+        <div class="actions">
+          <button class="primary" type="submit">Save skill</button>
+          <button class="ghost danger" type="button" id="edDelete">Delete skill</button>
+          <span class="status" id="edStatus" role="status"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="dropzone" id="dropzone" hidden>Drop images here</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const log = $("log"), input = $("input"), send = $("send"), scroller = $("scroller");
+let controller = null, userName = "", botName = "Assistant", uiChanged = false;
+
+/* ---------- helpers ---------- */
+function markCurrent(el, on) { on ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current"); }
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function md(text) {
+  if (window.marked && window.DOMPurify) {
+    return DOMPurify.sanitize(marked.parse(text, { breaks: true }), { ADD_ATTR: ["target"] });
+  }
+  return esc(text).replace(/\n/g, "<br>");
+}
+function nearBottom() { return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140; }
+function scrollDown(force) { if (force || nearBottom()) scroller.scrollTop = scroller.scrollHeight; }
+function toast(text) {
+  const t = $("toast"); t.textContent = text; t.classList.add("show");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function greeting() {
+  const h = new Date().getHours(), n = userName ? `, ${userName}` : "";
+  if (h < 5) return `Still up${n}?`;
+  if (h < 10) return `Good morning${n}.`;
+  if (h < 18) return `Good afternoon${n}.`;
+  return `Good evening${n}.`;
+}
+function host(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } }
+function stepNote(name, preview) {
+  // Browser steps say what actually happened ("Clicked [6] Godkänn alla.")
+  if (!name.startsWith("browser_") || name === "browser_read" || !preview) return "";
+  return preview.split("\n")[0].replace(/\.$/, "");
+}
+function stepLabel(name, a) {
+  const q = (s) => `“${String(s ?? "").slice(0, 80)}”`;
+  switch (name) {
+    case "web_search": return `Searching the web for ${q(a.query)}`;
+    case "fetch_page": return `Reading ${host(a.url || "a page")}`;
+    case "remember": return `Remembering ${q(a.fact)}`;
+    case "update_memory": return `Updating a memory: ${q(a.new_fact)}`;
+    case "forget": return "Forgetting a memory";
+    case "look_at_page": return `Looking at ${host(a.url || "a page")}${a.screen > 1 ? `, screen ${a.screen}` : ""}`;
+    case "view_image": return String(a.url || "").startsWith("media/") ? "Looking at an earlier image again" : `Looking at an image from ${host(a.url || "the web")}`;
+    case "image_search": return `Searching images for ${q(a.query)}`;
+    case "browser_open": return `Opening ${host(a.url || "a page")}`;
+    case "browser_click": return `Clicking ${a.element}`;
+    case "browser_click_at": return `Clicking at (${a.x}, ${a.y})`;
+    case "browser_type": return `Typing ${q(a.text)}${a.press_enter ? " and pressing Enter" : ""}`;
+    case "browser_press": return `Pressing ${a.key}`;
+    case "browser_scroll": return `Scrolling ${a.direction || "down"}`;
+    case "browser_back": return "Going back";
+    case "browser_read": return "Reading the page";
+    case "browser_look": return "Looking at the page again";
+    case "_note": return a.text || "Tidied up notes";
+    case "load_skill": return `Reading the ${a.name || ""} skill`;
+    case "save_skill": return `Saving the ${slugify(a.name || "new")} skill`;
+    case "create_tool": return `Writing a new tool: ${a.name || ""}`;
+    case "read_tool": return `Reading the ${a.name || ""} tool`;
+    case "set_assistant_name": return `Taking the name ${q(a.name)}`;
+    case "ui_search": return `Looking through the interface for ${q(a.text)}`;
+    case "ui_read": return "Reading the interface code";
+    case "ui_edit": return `Changing the look: ${a.summary || "a small edit"}`;
+    case "ui_undo": return "Undoing the last design change";
+    default: return `Using ${name.replace(/_/g, " ")}`;
+  }
+}
+
+/* ---------- status ---------- */
+async function loadStatus() {
+  try {
+    const s = await (await fetch("/api/status")).json();
+    userName = s.user || "";
+    botName = s.name || "Assistant";
+    $("botName").textContent = botName;
+    document.title = botName;
+    if (s.needs_setup && !loadStatus.prompted) { loadStatus.prompted = true; openPanel("settings", true); }
+    canSee = s.vision !== false;
+    $("attach").disabled = !canSee;
+    if (!canSee) $("attach").title = "This model can't see images";
+    brainActive = s.brain || "local";
+    $("where").textContent = s.brain === "claude" ? `Thinking with Claude, ${s.model}`
+      : s.local ? `Running on your computer, ${s.model}` : `Running in the cloud, ${s.model}`;
+    $("where").title = "Choose which AI model to use";
+    $("where").classList.remove("off");
+    $("where").classList.toggle("cloud", s.brain === "claude" || !s.local);
+  } catch {
+    $("where").textContent = "Server not reachable";
+    $("where").classList.add("off");
+  }
+  if ($("greeting")) $("greeting").textContent = greeting();
+}
+
+/* ---------- messages ---------- */
+function picButtons(srcs, label, live = false) {
+  return srcs.map((src) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-label", `Open ${label}`);
+    const img = document.createElement("img"); img.src = src; img.alt = label; img.loading = "lazy";
+    img.addEventListener("load", () => scrollDown());
+    b.appendChild(img);
+    b.addEventListener("click", () => (live ? openLiveBrowser(src) : openLightbox(src, label)));
+    return b;
+  });
+}
+function addUser(text, images = []) {
+  $("welcome")?.remove();
+  const el = document.createElement("div");
+  el.className = "msg user";
+  if (images.length) {
+    const pics = document.createElement("div");
+    pics.className = "pics" + (images.length === 1 ? " one" : "");
+    pics.append(...picButtons(images, "your image"));
+    el.appendChild(pics);
+  }
+  if (text) {
+    const b = document.createElement("div");
+    b.className = "bubble"; b.textContent = text;
+    el.appendChild(b);
+  }
+  log.appendChild(el);
+  scrollDown(true);
+}
+function addStepPics(li, paths) {
+  if (!paths || !paths.length) return;
+  const row = document.createElement("div");
+  row.className = "step-pics";
+  const name = li.dataset.name || "";
+  const live = name.startsWith("browser_") && name !== "browser_read";
+  row.append(...picButtons(paths.map((p) => "/" + p), "what the assistant saw", live));
+  li.after(row);
+}
+function openLiveBrowser(src) {
+  // the assistant's browser, live: click on the picture to click at that spot in his browser.
+  const box = document.createElement("div");
+  box.className = "lightbox live"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "the assistant's browser");
+  box.innerHTML = `<div class="live-bar"><span class="live-text">the assistant's browser. Click on the page to click there.</span>
+      <button type="button" class="ghost" data-act="refresh">Refresh</button>
+      <button type="button" class="primary" data-act="done">Done</button></div>
+    <img alt="the assistant's browser">`;
+  const img = box.querySelector("img"), text = box.querySelector(".live-text");
+  img.src = src;
+  let clicked = false;
+  const show = (r) => {
+    if (!r.image) { text.textContent = "the assistant's browser is closed right now. This is the screenshot from earlier."; img.style.cursor = "zoom-out"; return false; }
+    img.src = "/" + r.image;
+    text.textContent = `${r.title || r.url}. Click on the page to click there.`;
+    return true;
+  };
+  const busy = (on, msg) => { box.classList.toggle("busy", on); if (msg) text.textContent = msg; };
+  const refresh = async () => {
+    busy(true, "Looking at the assistant's browser…");
+    try { show(await api("/api/browser/view", { method: "POST" })); } catch (e) { text.textContent = e.message; }
+    busy(false);
+  };
+  img.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    if (img.style.cursor === "zoom-out" || box.classList.contains("busy")) return;
+    const r = img.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * img.naturalWidth, y = (e.clientY - r.top) / r.height * img.naturalHeight;
+    const dot = document.createElement("span"); dot.className = "click-dot";
+    dot.style.left = `${e.clientX}px`; dot.style.top = `${e.clientY}px`; box.appendChild(dot);
+    setTimeout(() => dot.remove(), 700);
+    busy(true, "Clicking…");
+    try {
+      show(await api("/api/browser/click", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ x: Math.round(x), y: Math.round(y) }) }));
+      clicked = true;
+    } catch (err) { text.textContent = err.message; }
+    busy(false);
+  });
+  const close = () => {
+    box.remove(); document.removeEventListener("keydown", onKey, true);
+    if (clicked) {
+      if (!input.value.trim()) { input.value = "Done, you can continue."; resize(); }
+      input.focus();
+      toast("Send a message when you're done, and the assistant continues from there.");
+    }
+  };
+  const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  box.addEventListener("click", (e) => { if (e.target === box) close(); });
+  box.querySelector('[data-act="refresh"]').addEventListener("click", (e) => { e.stopPropagation(); refresh(); });
+  box.querySelector('[data-act="done"]').addEventListener("click", (e) => { e.stopPropagation(); close(); });
+  document.addEventListener("keydown", onKey, true);
+  document.body.appendChild(box);
+  refresh();
+}
+function openLightbox(src, label) {
+  const box = document.createElement("div");
+  box.className = "lightbox"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", label);
+  box.innerHTML = `<img alt="">`; box.firstChild.src = src; box.firstChild.alt = label;
+  const close = () => { box.remove(); document.removeEventListener("keydown", onKey, true); };
+  const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  box.addEventListener("click", close);
+  document.addEventListener("keydown", onKey, true);
+  document.body.appendChild(box);
+}
+function addBot() {
+  const el = document.createElement("div");
+  el.className = "msg bot live";
+  el.innerHTML = `<div class="orb" aria-hidden="true"></div><div class="flow"></div>`;
+  log.appendChild(el);
+  scrollDown(true);
+  return el;
+}
+
+/* One reply, in order: what it writes, the steps it takes, what it writes next. */
+class Flow {
+  constructor(el) { this.box = el.querySelector(".flow"); this.text = null; this.raw = ""; this.steps = null; this.thought = null; this.frame = 0; }
+  openText() {
+    if (!this.text) {
+      this.text = document.createElement("div");
+      this.text.className = "answer";
+      this.box.appendChild(this.text);
+      this.raw = ""; this.steps = null;
+    }
+    return this.text;
+  }
+  write(t, live = true) {
+    this.openText(); this.raw += t;
+    if (live) { this.text.classList.add("caret"); if (!this.frame) this.frame = requestAnimationFrame(() => this.render()); }
+  }
+  render() { this.frame = 0; if (this.text) this.text.innerHTML = md(this.raw); scrollDown(); }
+  closeText() {
+    if (this.frame) cancelAnimationFrame(this.frame);
+    if (this.text) {
+      if (this.raw.trim()) { this.render(); this.text.classList.remove("caret"); } else this.text.remove();
+    }
+    this.text = null; this.raw = "";
+  }
+  step(name, args, state, id) {
+    this.closeText();
+    if (!this.steps) { this.steps = document.createElement("ul"); this.steps.className = "steps"; this.box.appendChild(this.steps); }
+    const li = document.createElement("li");
+    li.className = `step ${state}`;
+    if (id) li.id = `s-${id}`;
+    li.dataset.name = name;
+    li.innerHTML = `<span class="dot"></span><span class="label"></span>`;
+    li.querySelector(".label").textContent = stepLabel(name, args || {});
+    li.title = li.querySelector(".label").textContent;
+    this.steps.appendChild(li); scrollDown();
+    return li;
+  }
+  think(t, summary) {
+    if (!this.thought) {
+      this.thought = document.createElement("details");
+      this.thought.className = "thought";
+      this.thought.innerHTML = `<summary></summary><div class="text"></div>`;
+      this.thought.querySelector("summary").textContent = summary || "Thinking…";
+      this.box.prepend(this.thought);
+    }
+    this.thought.querySelector(".text").textContent += t;
+  }
+  error(msg) {
+    this.closeText();
+    const d = document.createElement("div");
+    d.className = "answer error"; d.textContent = msg;
+    this.box.appendChild(d);
+  }
+  hasText() { return [...this.box.querySelectorAll(".answer")].some((d) => d.textContent.trim()); }
+}
+
+function addBotStatic(e) {
+  const el = addBot();
+  el.classList.remove("live");
+  const f = new Flow(el);
+  if (e.thought) f.think(e.thought, e.thought_s ? `Thought for ${e.thought_s} s` : "Thought");
+  const blocks = e.blocks || [...(e.steps || []).map((s) => ({ kind: "step", ...s })), { kind: "text", text: e.text || "" }];
+  for (const b of blocks) {
+    if (b.kind === "text") f.write(b.text, false);
+    else {
+      const li = f.step(b.name, b.args, (b.ok ? "done" : "failed") + (b.name === "_note" ? " tidy" : ""));
+      if (b.note && b.ok) li.querySelector(".label").textContent = li.title = b.note;
+      addStepPics(li, b.images);
+    }
+  }
+  f.closeText();
+  if (e.error) f.error(e.error);
+}
+const IDEAS = ["What's in the news today?", "What do you remember about me?", "Help me plan dinner for tonight"];
+function showWelcome() {
+  log.innerHTML = `<section class="welcome" id="welcome">
+      <div class="orb hero" aria-hidden="true"></div>
+      <h1 id="greeting">${esc(greeting())}</h1>
+      <p>Ask me anything, or have me look something up.</p>
+      <div class="ideas">${IDEAS.map((t) => `<button>${esc(t)}</button>`).join("")}</div>
+    </section>`;
+  log.querySelectorAll(".ideas button").forEach((b) => b.addEventListener("click", () => sendMessage(b.textContent)));
+}
+
+function setWorking(on) {
+  document.body.dataset.state = on ? "working" : "idle";
+  send.disabled = on ? false : !input.value.trim() && !pending.length;
+  send.setAttribute("aria-label", on ? "Stop" : "Send");
+}
+
+async function sendMessage(text) {
+  text = text.trim();
+  if (gpuState.paused && brainActive === "local") { toast("Paused. Press Resume, or switch to Claude."); return; }
+  const images = pending.splice(0);
+  if ((!text && !images.length) || controller) { pending.push(...images); return; }
+  input.value = ""; renderPreviews(); resize();
+  addUser(text, images);
+  const el = addBot();
+  const f = new Flow(el);
+  f.openText().classList.add("caret");   // blinking cursor until something arrives
+  let thoughtStart = 0, streamed = false;
+
+  controller = new AbortController();
+  setWorking(true);
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, images }), signal: controller.signal,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Server error ${res.status}`);
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!line.startsWith("data: ")) continue;
+        const ev = JSON.parse(line.slice(6));
+
+        if (ev.type === "thinking") {
+          if (!f.thought) thoughtStart = Date.now();
+          f.think(ev.text);
+        } else if (ev.type === "token") {
+          streamed = true;
+          f.write(ev.text);
+        } else if (ev.type === "note") {
+          f.step("_note", { text: ev.text }, "done tidy");
+        } else if (ev.type === "tool_start") {
+          f.step(ev.name, ev.args, "running", ev.id);
+        } else if (ev.type === "tool_end") {
+          const li = document.getElementById(`s-${ev.id}`);
+          if (li) {
+            li.classList.remove("running"); li.classList.add(ev.ok ? "done" : "failed");
+            if (!ev.ok) li.title = ev.preview;
+            const note = stepNote(ev.name, ev.preview);
+            if (note && ev.ok) li.querySelector(".label").textContent = li.title = note;
+            addStepPics(li, ev.images);
+          }
+          f.openText().classList.add("caret");   // thinking about what it found
+          if (["remember", "update_memory", "forget"].includes(ev.name)) refreshMemories();
+          if (ev.name === "save_skill" && ev.ok) { loadSkills(); toast("A new skill was saved. Find it under Skills."); }
+          if ((ev.name === "ui_edit" || ev.name === "ui_undo") && ev.ok) uiChanged = true;
+          if (ev.name === "create_tool" && ev.ok) { refreshToolsDot(); toast("A new tool is waiting for your approval under Tools."); }
+          if (ev.name === "set_assistant_name" && ev.ok) loadStatus();
+        } else if (ev.type === "done") {
+          if (!streamed && ev.text) f.write(ev.text);
+        } else if (ev.type === "error") {
+          throw new Error(ev.text);
+        }
+        if (f.thought && ev.type !== "thinking" && f.thought.querySelector("summary").textContent === "Thinking…") {
+          f.thought.querySelector("summary").textContent = `Thought for ${Math.max(1, Math.round((Date.now() - thoughtStart) / 1000))} s`;
+        }
+      }
+    }
+    f.closeText();
+    if (!f.hasText()) {
+      const d = document.createElement("p"); d.className = "hint"; d.style.cssText = "text-align:left;margin:0";
+      d.textContent = "No answer came back."; f.box.appendChild(d);
+    }
+  } catch (e) {
+    if (e.name === "AbortError") { f.write(f.text && f.raw.trim() ? "\n\n*Stopped.*" : "*Stopped.*", false); f.closeText(); }
+    else f.error(e.message);
+    f.box.querySelectorAll(".running").forEach((li) => li.classList.replace("running", "failed"));
+  } finally {
+    f.closeText();
+    el.classList.remove("live");
+    controller = null;
+    setWorking(false);
+    input.focus();
+    loadChats();
+    if (uiChanged) {
+      uiChanged = false;
+      toast("Updating the look…");
+      setTimeout(() => location.reload(), 900);
+    }
+  }
+}
+
+/* ---------- attachments ---------- */
+let pending = [];        // data: URLs waiting to be sent
+let canSee = true;
+const MAX_IMAGES = 6, MAX_SIDE = 1600;
+const xIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+async function shrink(file) {
+  // Resize in the browser so uploads stay small; the server shrinks again for the model.
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.9);
+}
+async function addFiles(files) {
+  const imgs = [...files].filter((f) => f.type.startsWith("image/"));
+  if (!imgs.length) return;
+  if (!canSee) { toast("This model can't see images. Pick Claude in the menu next to the name."); return; }
+  for (const f of imgs) {
+    if (pending.length >= MAX_IMAGES) { toast(`Up to ${MAX_IMAGES} images per message`); break; }
+    try { pending.push(await shrink(f)); } catch { toast(`Couldn't read ${f.name || "that image"}`); }
+  }
+  renderPreviews(); resize(); input.focus();
+}
+function renderPreviews() {
+  const box = $("previews"); box.innerHTML = "";
+  pending.forEach((src, i) => {
+    const d = document.createElement("div"); d.className = "preview";
+    d.innerHTML = `<img alt="Image to send"><button type="button" aria-label="Remove image">${xIcon}</button>`;
+    d.querySelector("img").src = src;
+    d.querySelector("button").addEventListener("click", () => { pending.splice(i, 1); renderPreviews(); resize(); });
+    box.appendChild(d);
+  });
+}
+$("attach").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+input.addEventListener("paste", (e) => {
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.some((f) => f.type.startsWith("image/"))) { e.preventDefault(); addFiles(files); }
+});
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+window.addEventListener("dragenter", (e) => { if (hasFiles(e)) { dragDepth++; $("dropzone").hidden = false; } });
+window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("dropzone").hidden = true; } });
+window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; $("dropzone").hidden = true;
+  addFiles(e.dataTransfer.files);
+});
+
+/* ---------- which brain is used ---------- */
+let brainActive = "local", brainOptions = [];
+async function openBrainMenu(open) {
+  const menu = $("brainMenu");
+  if (!open) { menu.hidden = true; $("where").setAttribute("aria-expanded", "false"); return; }
+  try { const r = await api("/api/brain"); brainActive = r.active; brainOptions = r.options; } catch (e) { toast(e.message); return; }
+  menu.innerHTML = `<div class="head">Think with</div>`;
+  for (const o of brainOptions) {
+    const b = document.createElement("button");
+    b.className = "brain-opt"; b.type = "button"; b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", String(o.id === brainActive)); b.disabled = !o.available;
+    b.innerHTML = `<span class="tick"></span><b></b><span class="m"></span><span class="n"></span>`;
+    b.querySelector("b").textContent = o.label;
+    b.querySelector(".m").textContent = o.model;
+    b.querySelector(".n").textContent = o.note;
+    b.addEventListener("click", () => chooseBrain(o.id));
+    menu.appendChild(b);
+  }
+  menu.hidden = false; $("where").setAttribute("aria-expanded", "true");
+  menu.querySelector('[aria-checked="true"]')?.focus();
+}
+async function chooseBrain(id) {
+  openBrainMenu(false);
+  if (id === brainActive) return;
+  try {
+    const r = await api("/api/brain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brain: id }) });
+    brainActive = r.active;
+    toast(id === "claude" ? "Now using Claude. Messages go to Anthropic." : "Now using your own model.");
+  } catch (e) { toast(e.message); }
+  await loadStatus(); renderGpu();
+}
+$("where").addEventListener("click", (e) => { e.stopPropagation(); openBrainMenu($("brainMenu").hidden); });
+document.addEventListener("click", (e) => { if (!$("brainMenu").hidden && !$("brainMenu").contains(e.target)) openBrainMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("brainMenu").hidden) { openBrainMenu(false); $("where").focus(); } });
+
+/* ---------- freeing the graphics card ---------- */
+let gpuState = { supported: false, paused: false };
+async function loadGpu() {
+  try { gpuState = await api("/api/gpu"); } catch { return; }
+  renderGpu();
+}
+function renderGpu() {
+  const btn = $("gpuBtn"), paused = !!gpuState.paused;
+  btn.hidden = !gpuState.supported && !paused;
+  document.body.dataset.gpu = paused ? "paused" : "on";
+  $("gpuLabel").innerHTML = paused ? "Resume"
+    : `Free VRAM${gpuState.vram_gb ? ` <span class="num">${gpuState.vram_gb} GB</span>` : ""}`;
+  btn.title = paused ? "Load the local model again and continue"
+    : `Unload ${gpuState.models?.map((m) => m.name).join(", ") || "the local models"} from the graphics card and pause`;
+  btn.setAttribute("aria-label", paused ? "Resume" : "Free VRAM");
+  const blocked = paused && brainActive === "local";
+  const claudeReady = brainOptions.some((o) => o.id === "claude" && o.available);
+  $("pausedBar").hidden = !paused;
+  $("pausedText").textContent = blocked ? "Paused so your graphics card is free."
+    : "Your graphics card is free. Using Claude meanwhile.";
+  $("useClaudeBtn").hidden = !blocked || !claudeReady;
+  input.placeholder = blocked ? "Paused" : "Write a message";
+  send.disabled = blocked || (!controller && !input.value.trim() && !pending.length);
+}
+async function freeVram() {
+  if (controller) controller.abort();
+  toast("Freeing VRAM…");
+  try {
+    const r = await api("/api/gpu/free", { method: "POST" });
+    gpuState = r; renderGpu();
+    toast(r.freed_gb ? `Freed ${r.freed_gb} GB of VRAM.` : "VRAM is free.");
+  } catch (e) { toast(e.message); }
+}
+async function resumeLocal() {
+  try { gpuState = await api("/api/gpu/resume", { method: "POST" }); renderGpu(); toast("Back. The model loads in the background."); }
+  catch (e) { toast(e.message); }
+  input.focus();
+  setTimeout(loadGpu, 15000);
+}
+$("gpuBtn").addEventListener("click", () => (gpuState.paused ? resumeLocal() : freeVram()));
+$("resumeBtn").addEventListener("click", resumeLocal);
+$("useClaudeBtn").addEventListener("click", () => chooseBrain("claude"));
+setInterval(() => { if (!document.hidden) loadGpu(); }, 30000);
+
+/* ---------- composer ---------- */
+function resize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 220) + "px"; send.disabled = (gpuState.paused && brainActive === "local") || (!controller && !input.value.trim() && !pending.length); }
+input.addEventListener("input", resize);
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(input.value); }
+});
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (controller) controller.abort(); else sendMessage(input.value);
+});
+/* ---------- memories ---------- */
+const trash = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
+async function refreshMemories() {
+  try {
+    const m = await (await fetch("/api/memories")).json();
+    const facts = m.facts.slice().reverse();
+    $("memSub").textContent = facts.length === 1 ? "1 fact" : `${facts.length} facts`;
+    $("facts").innerHTML = facts.length ? "" :
+      `<li class="empty">Nothing yet. Tell the assistant something about yourself, like your favourite team or your dog's name, and it shows up here.</li>`;
+    for (const f of facts) {
+      const li = document.createElement("li");
+      li.className = "fact";
+      li.innerHTML = `<p></p><button aria-label="Forget this">${trash}</button>`;
+      li.querySelector("p").textContent = f.text;
+      if (f.date) li.querySelector("p").insertAdjacentHTML("beforeend", `<time>${esc(f.date)}</time>`);
+      li.querySelector("button").addEventListener("click", async () => {
+        const r = await fetch(`/api/memories/${encodeURIComponent(f.id)}`, { method: "DELETE" });
+        if (r.ok) { li.remove(); toast("Forgotten"); refreshMemories(); }
+      });
+      $("facts").appendChild(li);
+    }
+    const s = await (await fetch("/api/status")).json();
+    $("memFoot").innerHTML = (s.memory_search ? "" : `<p>Memories are found by matching words. Installing Ollama with <code>ollama pull bge-m3</code> makes this smarter (optional).</p>`) +
+      `It also remembers ${m.conversations} past ${m.conversations === 1 ? "conversation" : "conversations"}. Everything lives in the <code>data</code> folder, where you can edit it by hand.`;
+  } catch { $("memSub").textContent = "Couldn't load memories"; }
+}
+/* ---------- panels ---------- */
+const panels = {
+  memories: { drawer: "drawer", opener: "memBtn", closer: "closeMem", onOpen: () => refreshMemories() },
+  skills: { drawer: "skillsDrawer", opener: "skillsBtn", closer: "closeSkills", onOpen: () => loadSkills() },
+  settings: { drawer: "settingsDrawer", opener: "setBtn", closer: "closeSettings", onOpen: () => loadSettings() },
+  tools: { drawer: "toolsDrawer", opener: "toolsBtn", closer: "closeTools", onOpen: () => loadTools() },
+};
+function openPanel(name, open) {
+  const p = panels[name];
+  if (!open && name === "skills" && !confirmDiscard()) return;
+  document.body.classList.toggle(`${name}-open`, open);
+  $(p.drawer).setAttribute("aria-hidden", String(!open));
+  if (open) { p.onOpen(); $(p.closer).focus(); } else $(p.opener).focus();
+}
+for (const [name, p] of Object.entries(panels)) {
+  $(p.opener).addEventListener("click", () => openPanel(name, true));
+  $(p.closer).addEventListener("click", () => openPanel(name, false));
+}
+const openName = () => Object.keys(panels).find((n) => document.body.classList.contains(`${n}-open`));
+$("scrim").addEventListener("click", () => { const n = openName(); if (n) openPanel(n, false); });
+document.addEventListener("keydown", (e) => { const n = openName(); if (e.key === "Escape" && n) openPanel(n, false); });
+
+/* ---------- skills ---------- */
+function slugify(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/, ""); }
+const SKILL_TEMPLATE = "# What this is\n\n\n# Rules\n- \n\n# Template\n\n\n# Examples\n\n";
+let skill = { name: null, isNew: false, dirty: false };
+
+function setStatus(text, bad) { const s = $("edStatus"); s.textContent = text; s.classList.toggle("bad", !!bad); }
+function confirmDiscard() {
+  if (!skill.dirty) return true;
+  if (!confirm("You have unsaved changes to this skill. Discard them?")) return false;
+  skill.dirty = false; return true;
+}
+async function loadSkills(select) {
+  try {
+    const { skills } = await (await fetch("/api/skills")).json();
+    const box = $("skillItems"); box.innerHTML = "";
+    if (!skills.length) box.innerHTML = `<p class="empty">No skills yet.</p>`;
+    for (const s of skills) {
+      const b = document.createElement("button");
+      b.className = "skill-item"; b.dataset.name = s.name;
+      b.innerHTML = `<strong></strong><span class="desc"></span>${s.author === "ai" ? `<span class="by">Written by the assistant</span>` : ""}`;
+      b.querySelector("strong").textContent = s.name;
+      b.querySelector(".desc").textContent = s.description;
+      if (s.name === (select || skill.name)) b.setAttribute("aria-current", "true");
+      b.addEventListener("click", () => openSkill(s.name));
+      box.appendChild(b);
+    }
+    if (select) await openSkill(select, true);
+  } catch { $("skillItems").innerHTML = `<p class="empty">Couldn't load skills. Is the server running?</p>`; }
+}
+function showEditor(on) {
+  $("edEmpty").hidden = on; $("edForm").hidden = !on;
+  $("skillsGrid").classList.toggle("editing", on);
+  disarmDelete();
+}
+async function openSkill(name, force) {
+  if (!force && name !== skill.name && !confirmDiscard()) return;
+  try {
+    const r = await fetch(`/api/skills/${encodeURIComponent(name)}`);
+    if (!r.ok) throw new Error((await r.json()).detail);
+    const s = await r.json();
+    skill = { name: s.name, isNew: false, dirty: false };
+    $("edTitle").textContent = s.name;
+    $("edMeta").textContent = `${s.author === "ai" ? "Written by the assistant" : "Edited by you"}, last changed ${s.updated}` +
+      (s.files.length ? `. Also in its folder: ${s.files.join(", ")}` : "");
+    $("edNameWrap").hidden = true;
+    $("edDesc").value = s.description; $("edBody").value = s.body;
+    $("edDelete").hidden = false;
+    setStatus(""); showEditor(true);
+    document.querySelectorAll(".skill-item").forEach((b) => markCurrent(b, b.dataset.name === s.name));
+  } catch (e) { toast(e.message || "Couldn't open that skill"); }
+}
+function newSkill() {
+  if (!confirmDiscard()) return;
+  skill = { name: null, isNew: true, dirty: false };
+  $("edTitle").textContent = "New skill"; $("edMeta").textContent = "";
+  $("edNameWrap").hidden = false; $("edName").value = "";
+  $("edDesc").value = ""; $("edBody").value = SKILL_TEMPLATE;
+  $("edDelete").hidden = true;
+  setStatus(""); showEditor(true);
+  document.querySelectorAll(".skill-item").forEach((b) => b.removeAttribute("aria-current"));
+  $("edName").focus();
+}
+async function saveSkill() {
+  const name = skill.isNew ? slugify($("edName").value) : skill.name;
+  if (!name || name.length < 2) { setStatus("Give the skill a name, like flux-prompting.", true); $("edName").focus(); return; }
+  if (!$("edDesc").value.trim()) { setStatus("Add a line saying when it should be used.", true); $("edDesc").focus(); return; }
+  if (skill.isNew && document.querySelector(`.skill-item[data-name="${name}"]`) &&
+      !confirm(`A skill called ${name} already exists. Replace it? (The old version is kept as a backup.)`)) return;
+  setStatus("Saving…");
+  try {
+    const r = await fetch(`/api/skills/${encodeURIComponent(name)}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description: $("edDesc").value, body: $("edBody").value }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || "Couldn't save the skill.");
+    skill.dirty = false;
+    await loadSkills(name);
+    setStatus("Saved");
+  } catch (e) { setStatus(e.message, true); }
+}
+function disarmDelete() { const d = $("edDelete"); d.classList.remove("armed"); d.textContent = "Delete skill"; clearTimeout(disarmDelete.t); }
+$("edDelete").addEventListener("click", async () => {
+  const d = $("edDelete");
+  if (!d.classList.contains("armed")) {
+    d.classList.add("armed"); d.textContent = "Click again to delete";
+    disarmDelete.t = setTimeout(disarmDelete, 4000); return;
+  }
+  disarmDelete();
+  const r = await fetch(`/api/skills/${encodeURIComponent(skill.name)}`, { method: "DELETE" });
+  if (!r.ok) { setStatus("Couldn't delete the skill.", true); return; }
+  toast(`Deleted ${skill.name}`);
+  skill = { name: null, isNew: false, dirty: false };
+  showEditor(false); loadSkills();
+});
+$("newSkill").addEventListener("click", newSkill);
+$("edBack").addEventListener("click", () => { if (confirmDiscard()) { skill.name = null; showEditor(false); loadSkills(); } });
+$("edForm").addEventListener("submit", (e) => { e.preventDefault(); saveSkill(); });
+$("edForm").addEventListener("input", (e) => {
+  if (e.target.id === "edName") return;
+  skill.dirty = true; setStatus("Unsaved changes");
+});
+$("edName").addEventListener("blur", () => { if ($("edName").value) $("edName").value = slugify($("edName").value); });
+$("edForm").addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); saveSkill(); }
+});
+
+if (window.marked) marked.use({ renderer: { link(href, title, text) { return `<a href="${href}" target="_blank" rel="noopener">${text}</a>`; } } });
+/* ---------- saved chats ---------- */
+let currentChat = null;
+const pencil = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+const isNarrow = () => matchMedia("(max-width: 900px)").matches;
+
+async function api(url, opts = {}) {
+  // Retries briefly while the assistant finishes stopping (the server answers 409 until then).
+  for (let i = 0; ; i++) {
+    const r = await fetch(url, opts);
+    if (r.status === 409 && i < 12) { await new Promise((ok) => setTimeout(ok, 250)); continue; }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.detail || `Server error ${r.status}`);
+    return data;
+  }
+}
+function renderSession(s) {
+  currentChat = s.id;
+  if (!s.display.length) showWelcome();
+  else {
+    log.innerHTML = "";
+    for (const e of s.display) e.role === "user" ? addUser(e.text, (e.images || []).map((p) => "/" + p)) : addBotStatic(e);
+    scrollDown(true);
+  }
+  document.querySelectorAll(".chat-item").forEach((li) => markCurrent(li, li.dataset.id === currentChat));
+}
+function groupOf(iso) {
+  const d = new Date(iso), today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Math.floor((today - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "Previous 7 days" : "Older";
+}
+async function loadChats() {
+  let data;
+  try { data = await api("/api/chats"); } catch { return; }
+  const list = $("chatList"); list.innerHTML = "";
+  if (!data.chats.length) { list.innerHTML = `<p class="empty">Your chats show up here, so you can reopen and continue them.</p>`; return; }
+  let group = null;
+  for (const c of data.chats) {
+    const g = groupOf(c.updated || c.created);
+    if (g !== group) { group = g; list.insertAdjacentHTML("beforeend", `<div class="group">${g}</div>`); }
+    const li = document.createElement("div");
+    li.className = "chat-item"; li.dataset.id = c.id;
+    if (c.id === currentChat) li.setAttribute("aria-current", "true");
+    li.innerHTML = `<button class="open"></button><span class="acts">
+      <button class="ren" aria-label="Rename chat" title="Rename">${pencil}</button>
+      <button class="del" aria-label="Delete chat" title="Delete">${trash}</button></span>`;
+    li.querySelector(".open").textContent = c.title;
+    li.querySelector(".open").title = c.title;
+    li.querySelector(".open").addEventListener("click", () => openChat(c.id));
+    li.querySelector(".ren").addEventListener("click", () => renameChat(li, c));
+    li.querySelector(".del").addEventListener("click", (ev) => deleteChat(ev.currentTarget, c));
+    list.appendChild(li);
+  }
+}
+async function openChat(id) {
+  if (id === currentChat) { if (isNarrow()) toggleSidebar(false); return; }
+  if (controller) controller.abort();
+  try { renderSession(await api(`/api/chats/${encodeURIComponent(id)}/open`, { method: "POST" })); }
+  catch (e) { toast(e.message); return; }
+  if (isNarrow()) toggleSidebar(false);
+  input.focus();
+  setTimeout(loadChats, 6000);   // the previous chat gets a better title once it's summarized
+}
+async function newChat() {
+  if (controller) controller.abort();
+  try { renderSession(await api("/api/chats/new", { method: "POST" })); }
+  catch (e) { toast(e.message); return; }
+  loadChats(); setTimeout(loadChats, 6000);
+  if (isNarrow()) toggleSidebar(false);
+  input.focus();
+}
+function renameChat(li, c) {
+  const field = document.createElement("input");
+  field.value = c.title; field.setAttribute("aria-label", "Chat name");
+  li.replaceChildren(field); field.focus(); field.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return; done = true;
+    if (save && field.value.trim() && field.value.trim() !== c.title) {
+      try { await api(`/api/chats/${encodeURIComponent(c.id)}`, { method: "PATCH",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: field.value }) }); }
+      catch (e) { toast(e.message); }
+    }
+    loadChats();
+  };
+  field.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") finish(true);
+    if (e.key === "Escape") { e.stopPropagation(); finish(false); }
+  });
+  field.addEventListener("blur", () => finish(true));
+}
+async function deleteChat(btn, c) {
+  if (!btn.classList.contains("armed")) {
+    btn.classList.add("armed"); btn.textContent = "Delete";
+    setTimeout(() => { if (btn.isConnected) { btn.classList.remove("armed"); btn.innerHTML = trash; } }, 3500);
+    return;
+  }
+  if (c.id === currentChat && controller) controller.abort();
+  try {
+    const r = await api(`/api/chats/${encodeURIComponent(c.id)}`, { method: "DELETE" });
+    if (c.id === currentChat) renderSession(r.session);
+    toast("Chat deleted");
+  } catch (e) { toast(e.message); }
+  loadChats();
+}
+function toggleSidebar(open) {
+  if (isNarrow()) {
+    document.body.classList.toggle("sidebar-open", open ?? !document.body.classList.contains("sidebar-open"));
+  } else {
+    const closed = !(open ?? document.body.classList.contains("sidebar-closed"));
+    document.body.classList.toggle("sidebar-closed", closed);
+    try { localStorage.setItem("ai.sidebar", closed ? "closed" : "open"); } catch {}
+  }
+}
+try { if (localStorage.getItem("ai.sidebar") === "closed") document.body.classList.add("sidebar-closed"); } catch {}
+$("sideBtn").addEventListener("click", () => toggleSidebar());
+$("sideNew").addEventListener("click", newChat);
+$("newBtn").addEventListener("click", newChat);
+$("scrim").addEventListener("click", () => { if (isNarrow()) toggleSidebar(false); });
+
+/* ---------- settings ---------- */
+const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+function line(id, text, kind) { const el = $(id); el.textContent = text || ""; el.className = "msgline" + (kind ? " " + kind : ""); }
+function stampTime(id) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)_(\d\d)(\d\d)/.exec(id);
+  if (!m) return "";
+  const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+function showSettings(st) {
+  $("setName").value = st.assistant_name;
+  $("keyState").textContent = st.has_key ? `A key is saved (${st.key_hint || "hidden"}).` : "No key saved yet.";
+  $("keyState").classList.toggle("ok", st.has_key);
+  $("removeKey").hidden = !st.has_key;
+  $("setKey").placeholder = st.has_key ? "Paste a new key to replace it" : "sk-ant-…";
+  $("setLocal").value = st.local_model; $("setUrl").value = st.local_url;
+  const list = $("modelList"); list.innerHTML = "";
+  for (const m of st.claude_models) {
+    const l = document.createElement("label"); l.className = "model";
+    l.innerHTML = `<input type="radio" name="cmodel"><strong></strong><small></small>`;
+    l.querySelector("input").value = m.id; l.querySelector("input").checked = m.id === st.claude_model;
+    l.querySelector("strong").textContent = m.label; l.querySelector("small").textContent = m.note;
+    l.querySelector("input").addEventListener("change", async () => {
+      try { await post("/api/settings", { claude_model: m.id }); toast(`Now using ${m.label}`); loadStatus(); } catch (e) { toast(e.message); }
+    });
+    list.appendChild(l);
+  }
+}
+async function loadSettings() {
+  try { showSettings(await api("/api/settings")); } catch (e) { toast(e.message); }
+  $("safeUrl").textContent = location.origin + "/safe";
+  loadUiVersions();
+}
+async function loadUiVersions() {
+  let r; try { r = await api("/api/ui"); } catch { return; }
+  $("uiState").textContent = r.customized
+    ? "You've changed the look. Every change is kept, so you can go back to any earlier version."
+    : "This is the original look. Ask the assistant to change colors, text size, layout or anything else.";
+  $("uiUndo").hidden = $("uiReset").hidden = !r.customized;
+  const ul = $("uiVersions"); ul.innerHTML = "";
+  for (const v of r.versions.slice(0, 30)) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span><span class="n"></span><time></time></span><button class="ghost">Go back</button>`;
+    li.querySelector(".n").textContent = "Before: " + (v.note || "a change");
+    li.querySelector("time").textContent = stampTime(v.id);
+    li.querySelector("button").title = "Restore the look from before this change";
+    li.querySelector("button").addEventListener("click", async () => {
+      try { await post("/api/ui/restore", { id: v.id }); location.reload(); } catch (e) { toast(e.message); }
+    });
+    ul.appendChild(li);
+  }
+}
+$("saveName").addEventListener("click", async () => {
+  try { await post("/api/settings", { assistant_name: $("setName").value }); await loadStatus(); toast(`Name saved: ${botName}`); }
+  catch (e) { toast(e.message); }
+});
+$("setName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("saveName").click(); });
+$("saveKey").addEventListener("click", async () => {
+  const key = $("setKey").value.trim();
+  if (!key) { line("keyMsg", "Paste your key first.", "bad"); return; }
+  try {
+    showSettings(await post("/api/settings", { anthropic_api_key: key }));
+    $("setKey").value = "";
+    await post("/api/brain", { brain: "claude" }).catch(() => {});
+    await loadStatus(); api("/api/brain").then((r) => { brainOptions = r.options; renderGpu(); }).catch(() => {});
+    line("keyMsg", "Saved. Testing…");
+    $("testBtn").click();
+  } catch (e) { line("keyMsg", e.message, "bad"); }
+});
+$("setKey").addEventListener("keydown", (e) => { if (e.key === "Enter") $("saveKey").click(); });
+$("removeKey").addEventListener("click", async () => {
+  if (!confirm("Remove the saved Claude key from this computer?")) return;
+  try { showSettings(await post("/api/settings", { anthropic_api_key: "" })); line("keyMsg", "Key removed."); loadStatus(); }
+  catch (e) { line("keyMsg", e.message, "bad"); }
+});
+$("testBtn").addEventListener("click", async () => {
+  line("keyMsg", "Testing…");
+  try {
+    const r = await post("/api/settings/test");
+    const who = r.brain === "claude" ? "Claude" : "The local model";
+    r.ok ? line("keyMsg", `${who} answered. Everything works.`, "good") : line("keyMsg", r.error, "bad");
+  } catch (e) { line("keyMsg", e.message, "bad"); }
+});
+$("saveLocal").addEventListener("click", async () => {
+  try { showSettings(await post("/api/settings", { local_model: $("setLocal").value, local_url: $("setUrl").value })); line("localMsg", "Saved.", "good"); loadStatus(); }
+  catch (e) { line("localMsg", e.message, "bad"); }
+});
+$("uiUndo").addEventListener("click", async () => {
+  try { await post("/api/ui/undo"); location.reload(); } catch (e) { toast(e.message); }
+});
+$("uiReset").addEventListener("click", async () => {
+  if (!confirm("Go back to the original look? Your changes stay in the list, so you can restore them later.")) return;
+  try { await post("/api/ui/reset"); location.reload(); } catch (e) { toast(e.message); }
+});
+
+/* ---------- customizing by chat ---------- */
+const DESIGN_IDEAS = ["Make the text a bit bigger", "Use warmer colors", "Move the message box to the top"];
+async function customizeChat() {
+  if (openName()) openPanel(openName(), false);
+  await newChat();
+  const w = $("welcome");
+  if (!w) return;
+  w.classList.add("design");
+  w.querySelector("h1").textContent = "What should look different?";
+  w.querySelector("p").textContent = "Describe a change in your own words: colors, text size, where things are, new buttons. You'll see it right away, and you can always say “undo that”.";
+  const box = w.querySelector(".ideas"); box.innerHTML = "";
+  for (const idea of DESIGN_IDEAS) {
+    const b = document.createElement("button"); b.textContent = idea;
+    b.addEventListener("click", () => sendMessage(idea)); box.appendChild(b);
+  }
+  input.placeholder = "Describe the change you'd like";
+  input.focus();
+}
+$("designBtn").addEventListener("click", customizeChat);
+$("designBtn2").addEventListener("click", customizeChat);
+
+/* ---------- tools ---------- */
+async function refreshToolsDot() {
+  try {
+    const r = await api("/api/tools");
+    const n = r.custom.filter((t) => t.status === "pending").length;
+    $("toolsDot").textContent = n; $("toolsDot").hidden = !n;
+    $("toolsBtn").title = n ? `Tools (${n} waiting for approval)` : "Tools";
+    return r;
+  } catch { return null; }
+}
+async function loadTools() {
+  const r = await refreshToolsDot();
+  const wrap = $("toolsWrap"); wrap.innerHTML = "";
+  if (!r) { wrap.innerHTML = `<p class="empty">Couldn't load tools.</p>`; return; }
+  const h = document.createElement("h3"); h.className = "sub"; h.style.cssText = "margin:0;font:400 21px/1.25 var(--serif);color:var(--snow)";
+  h.textContent = "Made by the assistant"; wrap.appendChild(h);
+  if (!r.custom.length) {
+    wrap.insertAdjacentHTML("beforeend", `<p class="empty" style="padding:0">None yet. Ask for one in a chat, for example: “Make a tool that converts between currencies.”</p>`);
+  }
+  const order = { pending: 0, approved: 1, disabled: 2 };
+  for (const t of [...r.custom].sort((a, b) => order[a.status] - order[b.status])) {
+    const c = document.createElement("article"); c.className = `tool-card ${t.status}`;
+    const label = { pending: "Waiting for approval", approved: "Approved", disabled: "Turned off" }[t.status] || t.status;
+    c.innerHTML = `<header><h3></h3><span class="badge ${t.status}"></span></header><p class="desc"></p>
+      ${t.status === "pending" ? `<p class="ask">Read what it does before approving. Approved tools run on this computer whenever the assistant decides to use them.</p>` : ""}
+      <details ${t.status === "pending" ? "open" : ""}><summary>Show the code</summary><pre></pre></details>
+      <div class="actions"></div>`;
+    c.querySelector("h3").textContent = t.name;
+    c.querySelector(".badge").textContent = label;
+    c.querySelector(".desc").textContent = t.description;
+    c.querySelector("pre").textContent = t.code;
+    const acts = c.querySelector(".actions");
+    const btn = (text, cls, fn) => { const b = document.createElement("button"); b.className = cls; b.textContent = text; b.addEventListener("click", fn); acts.appendChild(b); };
+    if (t.status !== "approved") btn(t.status === "pending" ? "Approve" : "Turn on", "primary", async () => {
+      try { await post(`/api/tools/${encodeURIComponent(t.name)}/approve`); toast(`${t.name} is approved. The assistant can use it now.`); loadTools(); }
+      catch (e) { toast(e.message); }
+    });
+    if (t.status === "approved") btn("Turn off", "ghost", async () => {
+      try { await post(`/api/tools/${encodeURIComponent(t.name)}/disable`); loadTools(); } catch (e) { toast(e.message); }
+    });
+    btn("Delete", "ghost danger", async () => {
+      if (!confirm(`Delete the tool ${t.name}?`)) return;
+      try { await api(`/api/tools/${encodeURIComponent(t.name)}`, { method: "DELETE" }); loadTools(); } catch (e) { toast(e.message); }
+    });
+    wrap.appendChild(c);
+  }
+  const d = document.createElement("details"); d.className = "more";
+  d.innerHTML = `<summary>Built-in tools (${r.builtin.length})</summary><ul class="builtin-list"></ul>`;
+  for (const b of r.builtin) {
+    const li = document.createElement("li"); li.innerHTML = "<strong></strong>";
+    li.querySelector("strong").textContent = b.name.replace(/_/g, " ");
+    li.append(b.description.split("\n")[0]);
+    d.querySelector("ul").appendChild(li);
+  }
+  wrap.appendChild(d);
+}
+refreshToolsDot();
+
+loadStatus().then(() => api("/api/brain").then((r) => { brainOptions = r.options; renderGpu(); }).catch(() => {}));
+loadGpu();
+api("/api/session").then(renderSession).catch(() => {});
+loadChats();
+</script>
+</body>
+</html>
